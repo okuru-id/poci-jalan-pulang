@@ -15,11 +15,12 @@ from PIL import Image
 ROOT = Path("/home/kurob/code/games/poci-jalan-pulang")
 ASSETS = ROOT / "assets"
 SCRATCH_PREVIEW = Path(
-    "/home/kurob/.local/share/id.okuru.vanta/agy-accounts/sobirin/"
-    ".gemini/antigravity-cli/brain/1228cbea-8e74-451f-91b6-4cb82c780a88/"
+    "/home/kurob/.local/share/id.okuru.vanta/agy-accounts/orbitmodems771/"
+    ".gemini/antigravity-cli/brain/4a8242c0-5ffe-49b1-a60e-e19f982acbf2/"
     "scratch/qa_scene_preview.png"
 )
 SCRATCH_CHAR_SHOWCASE = SCRATCH_PREVIEW.parent / "qa_characters_showcase.png"
+SCRATCH_WORLDS_SHOWCASE = SCRATCH_PREVIEW.parent / "qa_worlds_2_to_5_showcase.png"
 
 
 def render_qa_preview() -> None:
@@ -152,6 +153,29 @@ def render_qa_preview() -> None:
     showcase.save(SCRATCH_CHAR_SHOWCASE)
     print("Saved character QA showcase:", SCRATCH_CHAR_SHOWCASE)
 
+    # Render 4-quadrant Worlds 2-5 + Additional Bosses visual QA showcase
+    w_show = Image.new("RGBA", (1920, 1080), (18, 20, 36, 255))
+    quads = [
+        (0, 0, "backgrounds/bamboo_forest/bg_forest_sky.png", "backgrounds/bamboo_forest/bg_forest_dense_silhouettes.png", "tilesets/tileset_forest_terrain.png", "characters/bosses/penjaga_hutan_bambu/boss_penjaga_hutan_bambu_idle_01.png"),
+        (960, 0, "backgrounds/cemetery/bg_cemetery_purple_sky.png", "backgrounds/cemetery/bg_cemetery_distant.png", "tilesets/tileset_cemetery_terrain.png", "characters/bosses/ratu_kuntilanak/boss_ratu_kuntilanak_idle_01.png"),
+        (0, 540, "backgrounds/ancient_temple/bg_temple_mountains.png", "backgrounds/ancient_temple/bg_temple_silhouettes.png", "tilesets/tileset_temple_terrain.png", "characters/bosses/penjaga_candi_boss/boss_penjaga_candi_boss_idle_01.png"),
+        (960, 540, "backgrounds/spirit_world/bg_spirit_celestial_sky.png", "backgrounds/spirit_world/bg_spirit_floating_islands.png", "tilesets/tileset_spirit_terrain.png", "characters/bosses/raja_arwah/boss_raja_arwah_idle_01.png"),
+    ]
+    for qx, qy, bg1, bg2, ts_rel, boss_rel in quads:
+        panel = Image.open(ASSETS / bg1).convert("RGBA").resize((960, 540), Image.Resampling.LANCZOS)
+        panel.alpha_composite(Image.open(ASSETS / bg2).convert("RGBA").resize((960, 540), Image.Resampling.LANCZOS))
+        ts = Image.open(ASSETS / ts_rel).convert("RGBA")
+        top_tile = ts.crop((64, 0, 128, 64))
+        for gx in range(0, 960, 64):
+            panel.alpha_composite(top_tile, (gx, 476))
+        bs = Image.open(ASSETS / boss_rel).convert("RGBA").resize((240, 240), Image.Resampling.LANCZOS)
+        panel.alpha_composite(bs, (620, 250))
+        p_sp = Image.open(ASSETS / "characters/poci/animations/char_poci_idle_01.png").convert("RGBA").resize((136, 136), Image.Resampling.LANCZOS)
+        panel.alpha_composite(p_sp, (180, 352))
+        w_show.alpha_composite(panel, (qx, qy))
+    w_show.save(SCRATCH_WORLDS_SHOWCASE)
+    print("Saved Worlds 2-5 QA showcase:", SCRATCH_WORLDS_SHOWCASE)
+
 
 # Animation metadata hints from ASSET_LIST.md
 ANIM_FPS_MAP = {
@@ -207,6 +231,21 @@ ANIM_FPS_MAP = {
     "celebrate": (14, False),
     "portal_enter": (14, False),
     "interaction_indicator": (8, True),
+    "move": (12, True),
+    "telegraph": (12, False),
+    "attack_slam": (14, False),
+    "attack_wave": (14, False),
+    "attack_summon": (12, False),
+    "ring": (16, False),
+    "shockwave": (16, False),
+    "aura": (12, True),
+    "trail": (18, False),
+    "burst": (16, False),
+    "reveal": (14, False),
+    "unlock": (14, False),
+    "waterfall": (12, True),
+    "water": (8, True),
+    "lantern": (8, True),
 }
 
 
@@ -238,6 +277,11 @@ def build_manifest() -> None:
             frame_counts[key] = frame_counts.get(key, 0) + 1
 
     errors = []
+    # Verify zero empty leaf asset directories
+    for d in sorted(p for p in ASSETS.rglob("*") if p.is_dir() and "_source" not in p.parts):
+        has_child_or_file = any(True for _ in d.iterdir())
+        if not has_child_or_file:
+            errors.append(f"Empty asset directory: {d.relative_to(ASSETS).as_posix()}")
     for p in all_files:
         rel = p.relative_to(ASSETS).as_posix()
         parts = p.relative_to(ASSETS).parts
@@ -299,6 +343,13 @@ def build_manifest() -> None:
             "genderuwo", "pedagang_tuyul", "arwah_kucing", "arwah_anak", "penjaga_candi",
             "charged_jump", "ghost_dash", "ground_slam", "spirit_phase",
             "skin_batik", "skin_sakura", "skin_golden", "skin_shadow",
+            "kelelawar_arwah", "api_biru", "jamur_hidup", "boneka_bambu", "patung_candi",
+            "wewe_gombel", "leak_fantasy", "spirit_guardian", "corrupted_lantern",
+            "penjaga_hutan_bambu", "ratu_kuntilanak", "raja_arwah",
+            "forest", "bamboo_forest", "cemetery", "temple", "ancient_temple", "spirit_world",
+            "golden_soul", "cosmetic_token", "transition_", "ending_", "credits",
+            "rotating", "disappearing", "timed", "switch", "rolling_stone", "poison_mist",
+            "swinging_log", "falling_bamboo", "spiritual_laser", "corrupted_ground", "energy_barrier", "fantasy_saw",
         )
         p1_hints = (
             "blink", "victory", "sleeping", "scared", "main_menu", "bamboo",
@@ -306,6 +357,10 @@ def build_manifest() -> None:
             "kakek_pocong", "nenek_arwah", "penjaga_lentera", "spirit_guide",
             "double_jump", "interact", "celebrate", "portal_enter",
             "moonlight", "pastel", "cloth_details", "scale_comparison",
+            "concept_back", "three_quarter", "turnaround",
+            "logo", "app_icon", "splash", "key_art", "mascot", "world_map", "level_", "wardrobe",
+            "opening_", "lantern_fragment", "memory_fragment", "secret_soul", "ancient_key", "spirit_large",
+            "moving", "falling", "breakable", "bounce", "deep_water", "ghost_flame", "boss_",
         )
         if any(h in stem for h in p3_hints):
             priority = "P3"
@@ -349,7 +404,7 @@ def build_manifest() -> None:
 
     manifest = {
         "project": "Poci: Jalan Pulang",
-        "version": "0.2.0-characters-complete",
+        "version": "1.0.0-all-phases-complete",
         "engine": "Godot 4",
         "base_resolution": "1920x1080",
         "tile_size": 64,
