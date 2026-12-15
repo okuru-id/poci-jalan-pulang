@@ -1,10 +1,14 @@
 class_name Player
 extends CharacterBody2D
 ## Poci: hop movement, coyote time, jump buffer, variable jump, double jump,
-## ghost dash, dan state machine idle/hop/jump/fall/land/dash/hurt/dead/respawn.
+## ghost dash, Poci Pogo, pemulihan Sukma (tahan ability di tanah),
+## dan state machine idle/hop/jump/fall/land/dash/hurt/dead/respawn.
 
 signal died
 signal respawned
+## Dipancarkan saat progres pemulihan Sukma berubah (0..1), untuk HUD.
+signal heal_progress_changed(progress: float)
+signal rage_seconds_changed(seconds: int)
 
 enum State { IDLE, HOP, JUMP, FALL, LAND, DASH, HURT, DEAD, RESPAWN }
 
@@ -14,8 +18,17 @@ const VFX_DIR := "res://assets/effects/vfx_"
 const SPRITE_SCALE := 0.4
 const HALF_HEIGHT := 36.0
 const SPRITE_FEET_OFFSET := 110.0 # jarak kaki dari tengah frame 256px
+const ONE_WAY_LAYER := 8
+const DROP_THROUGH_TIME := 0.22
+const SPIT_COOLDOWN := 0.35
+const RAGE_DURATION := 10.0
+const RAGE_SHEET := preload("res://assets/characters/poci/animations/char_poci_rage_sheet.png")
+const HENSHIN_SHEET := preload("res://assets/characters/poci/animations/char_poci_henshin_sheet.png")
+const BITE_SHEET := preload("res://assets/characters/poci/animations/char_poci_rage_bite_sheet.png")
 
 @export var config: PlayerConfig
+## Jika > 0, menggantikan config.kill_y untuk level dengan area bawah yang dalam.
+@export var kill_y_override := 0.0
 
 var state: State = State.IDLE
 var facing := 1
@@ -32,7 +45,18 @@ var _was_on_floor := true
 var _pre_move_vy := 0.0
 var _time := 0.0
 var _trail_timer := 0.0
+var _heal_timer := 0.0
+var _heal_latched := false
+var _heal_candidate := false
+var _pogo_chain := 0
+var _drop_timer := 0.0
+var _spit_cooldown := 0.0
 var _sprite: AnimatedSprite2D
+var _action_sprite: AnimatedSprite2D
+var _queued_bite_dir := 0
+var _normal_frames: SpriteFrames
+var _rage_frames: SpriteFrames
+var _rage_remaining := 0.0
 
 
 func _ready() -> void:
@@ -40,7 +64,7 @@ func _ready() -> void:
 		config = load("res://resources/player_config.tres") as PlayerConfig
 	add_to_group("player")
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = 1 | ONE_WAY_LAYER
 	z_index = 1
 	_build_body()
 	spawn_position = global_position
@@ -56,10 +80,21 @@ func _build_body() -> void:
 	add_child(shape)
 
 	_sprite = AnimatedSprite2D.new()
-	_sprite.sprite_frames = _build_frames()
+	_normal_frames = _build_frames()
+	_rage_frames = _build_rage_frames()
+	_sprite.sprite_frames = _normal_frames
 	_sprite.scale = Vector2.ONE * SPRITE_SCALE
 	_sprite.position = Vector2(0.0, HALF_HEIGHT - SPRITE_FEET_OFFSET * SPRITE_SCALE)
 	add_child(_sprite)
+
+	# Animasi gerak tetap berjalan di balik henshin dan gigitan.
+	_action_sprite = AnimatedSprite2D.new()
+	_action_sprite.sprite_frames = _rage_frames
+	_action_sprite.position = _sprite.position
+	_action_sprite.scale = _sprite.scale
+	_action_sprite.hide()
+	_action_sprite.animation_finished.connect(_finish_rage_action)
+	add_child(_action_sprite)
 
 
 func _build_frames() -> SpriteFrames:
@@ -77,10 +112,115 @@ func _build_frames() -> SpriteFrames:
 	return f
 
 
+func _sheet_poses(sheet: Texture2D) -> Array[AtlasTexture]:
+	var poses: Array[AtlasTexture] = []
+	for y in range(0, sheet.get_height(), 256):
+		for x in range(0, sheet.get_width(), 256):
+			var pose := AtlasTexture.new()
+			pose.atlas = sheet
+			pose.region = Rect2(x, y, 256, 256)
+			poses.append(pose)
+	return poses
+
+
+func _build_rage_frames() -> SpriteFrames:
+	# Baris 1: diam. Baris 2: hop. Baris 3: lompat, jatuh, dua pose dash.
+	var poses := _sheet_poses(RAGE_SHEET)
+	var frames := FrameLoader.new_frames()
+	for clip in [
+		[&"idle", 7.0, true, [0, 1, 2, 3]],
+		[&"hop", 12.0, true, [4, 5, 6, 7]],
+		[&"jump", 14.0, false, [5, 8]],
+		[&"double_jump", 16.0, false, [6, 8]],
+		[&"fall", 10.0, false, [7, 9]],
+		[&"land", 18.0, false, [4, 0]],
+		[&"dash", 18.0, false, [10, 11]],
+	]:
+		frames.add_animation(clip[0])
+		frames.set_animation_speed(clip[0], clip[1])
+		frames.set_animation_loop(clip[0], clip[2])
+		for index in clip[3]:
+			frames.add_frame(clip[0], poses[index])
+	for action in [[&"henshin", HENSHIN_SHEET, 8.0], [&"bite", BITE_SHEET, 18.0]]:
+		frames.add_animation(action[0])
+		frames.set_animation_loop(action[0], false)
+		frames.set_animation_speed(action[0], action[2])
+		for pose in _sheet_poses(action[1]):
+			frames.add_frame(action[0], pose)
+	return frames
+
+
+func is_enraged() -> bool:
+	return _rage_remaining > 0.0
+
+
+## Beberapa musuh bisa terkena dalam satu gigitan. Jeda hit diatur tiap musuh.
+func play_rage_bite(target_x: float) -> void:
+	if not is_enraged():
+		return
+	var offset_x := target_x - global_position.x
+	var direction := facing if is_zero_approx(offset_x) else int(signf(offset_x))
+	if _action_sprite.visible:
+		# Musuh tetap menerima damage saat kontak. Hanya visual gigitan yang menunggu.
+		if _action_sprite.animation == &"henshin":
+			_queued_bite_dir = direction
+		return
+	_play_rage_action(&"bite", direction)
+
+
+func _play_rage_action(anim: StringName, direction: int) -> void:
+	_action_sprite.flip_h = direction < 0
+	_sprite.hide()
+	_action_sprite.show()
+	_action_sprite.play(anim)
+	if anim == &"bite":
+		AudioManager.play_sfx("res://assets/audio/sfx/enemy/sfx_enemy_attack.wav", -6.0, 1.25)
+
+
+func _finish_rage_action() -> void:
+	_action_sprite.stop()
+	if _queued_bite_dir != 0:
+		_play_rage_action(&"bite", _queued_bite_dir)
+		_queued_bite_dir = 0
+		return
+	_action_sprite.hide()
+	_sprite.show()
+
+
+func _handle_rage() -> void:
+	if not Input.is_action_just_pressed("rage") or is_enraged():
+		return
+	if not GameState.spend_sukma(GameState.RAGE_SUKMA_COST):
+		return
+	_rage_remaining = RAGE_DURATION
+	_switch_form(_rage_frames)
+	_play_rage_action(&"henshin", facing)
+	AudioManager.play_sfx(SFX_DIR + "sfx_poci_spirit_phase.wav", -1.0, 0.7)
+	rage_seconds_changed.emit(ceili(RAGE_DURATION))
+
+
+func _switch_form(frames: SpriteFrames) -> void:
+	var anim := _sprite.animation
+	_sprite.sprite_frames = frames
+	_sprite.play(anim if frames.has_animation(anim) else &"idle")
+	_sprite.self_modulate = Color(2.0, 1.35, 1.15)
+	create_tween().tween_property(_sprite, "self_modulate", Color.WHITE, 0.18)
+
+
+func _end_rage() -> void:
+	_rage_remaining = 0.0
+	_queued_bite_dir = 0
+	_finish_rage_action()
+	_switch_form(_normal_frames)
+	rage_seconds_changed.emit(0)
+
+
 func _process(delta: float) -> void:
 	_time += delta
 	_sprite.flip_h = facing < 0
-	if _invul_timer > 0.0 and state != State.DEAD:
+	if _action_sprite.visible and _action_sprite.animation == &"henshin":
+		_action_sprite.flip_h = _sprite.flip_h
+	if _invul_timer > 0.0 and state != State.DEAD and not is_enraged():
 		_sprite.modulate.a = 0.45 + 0.55 * absf(sin(_time * 20.0))
 	else:
 		_sprite.modulate.a = 1.0
@@ -97,6 +237,7 @@ func _physics_process(delta: float) -> void:
 			_process_respawn(delta)
 			return
 
+	_handle_rage()
 	if Input.is_action_just_pressed("jump"):
 		_buffer_timer = config.jump_buffer_time
 
@@ -108,19 +249,28 @@ func _physics_process(delta: float) -> void:
 		velocity.y = minf(velocity.y + config.gravity * delta, config.max_fall_speed)
 		_handle_horizontal(Input.get_axis("move_left", "move_right"), delta)
 		_handle_jump()
-		_handle_dash()
+		_handle_ability(delta)
+		_handle_spit()
 
 	_pre_move_vy = velocity.y
 	move_and_slide()
 	_update_state(delta)
 
-	if global_position.y > config.kill_y:
+	var active_kill_y := kill_y_override if kill_y_override > 0.0 else config.kill_y
+	if global_position.y > active_kill_y:
 		_fell_in_pit()
 
 
 # --------------------------------------------------------------- movement ----
 
 func _tick_timers(delta: float) -> void:
+	if is_enraged():
+		var previous_seconds := ceili(_rage_remaining)
+		_rage_remaining -= delta
+		if _rage_remaining <= 0.00001:
+			_end_rage()
+		elif ceili(_rage_remaining) != previous_seconds:
+			rage_seconds_changed.emit(ceili(_rage_remaining))
 	if is_on_floor():
 		_coyote_timer = config.coyote_time
 		_air_jumps_left = config.max_air_jumps
@@ -129,6 +279,11 @@ func _tick_timers(delta: float) -> void:
 	_buffer_timer = maxf(_buffer_timer - delta, 0.0)
 	_invul_timer = maxf(_invul_timer - delta, 0.0)
 	_dash_cooldown = maxf(_dash_cooldown - delta, 0.0)
+	_spit_cooldown = maxf(_spit_cooldown - delta, 0.0)
+	if _drop_timer > 0.0:
+		_drop_timer = maxf(_drop_timer - delta, 0.0)
+		if _drop_timer == 0.0:
+			collision_mask = 1 | ONE_WAY_LAYER
 
 
 func _handle_horizontal(dir: float, delta: float) -> void:
@@ -142,6 +297,17 @@ func _handle_horizontal(dir: float, delta: float) -> void:
 
 
 func _handle_jump() -> void:
+	# Tahan S/Bawah + Lompat di platform one-way untuk turun ke bawah (ala Hollow Knight).
+	if _buffer_timer > 0.0 and is_on_floor() and Input.is_action_pressed("move_down") and _is_standing_on_one_way():
+		_drop_timer = DROP_THROUGH_TIME
+		collision_mask = 1
+		position.y += 2.0
+		velocity.y = maxf(velocity.y, 120.0)
+		_buffer_timer = 0.0
+		_coyote_timer = 0.0
+		_set_state(State.FALL, true)
+		return
+
 	if _buffer_timer > 0.0 and _coyote_timer > 0.0:
 		velocity.y = config.jump_velocity
 		_buffer_timer = 0.0
@@ -163,16 +329,103 @@ func _handle_jump() -> void:
 		velocity.y *= config.jump_cut_multiplier
 
 
-func _handle_dash() -> void:
-	if not config.dash_enabled or _dash_cooldown > 0.0:
+func _is_standing_on_one_way() -> bool:
+	var on_one_way := false
+	for i in get_slide_collision_count():
+		var col := get_slide_collision(i)
+		if col.get_normal().y >= -0.5:
+			continue
+		var collider := col.get_collider() as CollisionObject2D
+		if collider == null:
+			continue
+		if (collider.collision_layer & 1) != 0:
+			return false
+		if (collider.collision_layer & ONE_WAY_LAYER) != 0:
+			on_one_way = true
+	return on_one_way
+
+
+func _handle_ability(delta: float) -> void:
+	# Tombol ability punya dua arti di tanah: ketuk = Lesat Sukma (dash),
+	# tahan = pemulihan Sukma (1 hati, biaya 33). Saat heal memungkinkan,
+	# tekanan ditahan dulu: lepas sebelum ambang = dash, bertahan sampai
+	# ambang = heal lalu latch sampai tombol dilepas (desain Phase 2).
+	var pressed := Input.is_action_pressed("dash")
+	if not pressed:
+		if _heal_candidate and not _heal_latched and _heal_timer < config.heal_hold_time:
+			_try_dash()
+		_heal_candidate = false
+		_heal_latched = false
+		if _heal_timer > 0.0:
+			_heal_timer = 0.0
+			heal_progress_changed.emit(0.0)
+		return
+	if _heal_latched:
 		return
 	if Input.is_action_just_pressed("dash"):
-		_dash_cooldown = config.dash_cooldown
-		_state_timer = config.dash_time
-		_trail_timer = 0.0
-		_set_state(State.DASH)
-		AudioManager.play_sfx(SFX_DIR + "sfx_poci_dash.wav", -4.0)
-		_spawn_vfx(&"ghost_dash_trail", Vector2.ZERO, 0.8, facing < 0, 30.0)
+		_heal_candidate = _can_heal_hold()
+		if not _heal_candidate:
+			_try_dash()
+			return
+	if not _heal_candidate:
+		return
+	if not is_on_floor() or GameState.health >= GameState.max_health \
+			or GameState.sukma < GameState.HEAL_SUKMA_COST:
+		_heal_candidate = false
+		if _heal_timer > 0.0:
+			_heal_timer = 0.0
+			heal_progress_changed.emit(0.0)
+		return
+	_heal_timer += delta
+	heal_progress_changed.emit(clampf(_heal_timer / config.heal_hold_time, 0.0, 1.0))
+	if _heal_timer >= config.heal_hold_time:
+		_heal_latched = true
+		_heal_candidate = false
+		_heal_timer = 0.0
+		heal_progress_changed.emit(0.0)
+		if GameState.spend_sukma(GameState.HEAL_SUKMA_COST):
+			GameState.heal(1)
+			AudioManager.play_sfx("res://assets/audio/sfx/collectible/sfx_heart_collect_01.wav", -4.0)
+			_spawn_vfx(&"collect_sparkle", Vector2(0.0, -40.0), 0.7, false, 22.0)
+
+
+func _handle_spit() -> void:
+	if not Input.is_action_just_pressed("spit") or _spit_cooldown > 0.0:
+		return
+	if not GameState.spend_sukma(GameState.SPIT_SUKMA_COST):
+		return
+	var parent := get_parent() as Node2D
+	if parent == null:
+		return
+	_spit_cooldown = SPIT_COOLDOWN
+	var spit := PociSpit.new()
+	spit.direction = facing
+	spit.global_position = global_position + Vector2(float(facing) * 20.0, -12.0)
+	parent.add_child(spit)
+	# Sedikit hentakan mundur & squash-pop ekspresif saat menyemburkan Ludah Pocong.
+	velocity.x -= float(facing) * 42.0
+	_sprite.scale = Vector2(SPRITE_SCALE * 1.18, SPRITE_SCALE * 0.86)
+	var tw := create_tween()
+	tw.tween_property(_sprite, "scale", Vector2.ONE * SPRITE_SCALE, 0.14)
+	AudioManager.play_sfx(SFX_DIR + "sfx_poci_spirit_phase.wav", -3.0, randf_range(1.15, 1.35))
+	_spawn_vfx(&"poci_spit_cast", Vector2(float(facing) * 22.0, -12.0), 0.42, facing < 0, 24.0)
+
+
+## True bila tekanan ability saat ini boleh dipakai untuk heal:
+## di tanah, hati kurang, dan Sukma cukup.
+func _can_heal_hold() -> bool:
+	return is_on_floor() and GameState.health < GameState.max_health and GameState.sukma >= GameState.HEAL_SUKMA_COST
+
+
+func _try_dash() -> void:
+	if not config.dash_enabled or _dash_cooldown > 0.0 or _heal_latched:
+		return
+	_dash_cooldown = config.dash_cooldown
+	_state_timer = config.dash_time
+	_trail_timer = 0.0
+	_set_state(State.DASH)
+	AudioManager.play_sfx(SFX_DIR + "sfx_poci_dash.wav", -4.0)
+	_spawn_vfx(&"ghost_dash_trail", Vector2.ZERO, 0.8, facing < 0, 30.0)
 
 
 func _process_dash(delta: float) -> void:
@@ -204,6 +457,7 @@ func _update_state(delta: float) -> void:
 		return
 
 	if on_floor:
+		_pogo_chain = 0
 		if not _was_on_floor:
 			if _pre_move_vy >= config.hard_land_speed:
 				AudioManager.play_sfx(SFX_DIR + "sfx_poci_land_hard.wav", -6.0)
@@ -239,7 +493,7 @@ func _update_state(delta: float) -> void:
 # ------------------------------------------------------------ damage/death ----
 
 func take_damage(from_x: float, amount: int = 1) -> void:
-	if _invul_timer > 0.0 or state in [State.DEAD, State.RESPAWN, State.DASH]:
+	if is_enraged() or _invul_timer > 0.0 or state in [State.DEAD, State.RESPAWN, State.DASH]:
 		return
 	var alive := GameState.damage(amount)
 	_invul_timer = config.invulnerability_time
@@ -262,11 +516,31 @@ func bounce() -> void:
 	_set_state(State.JUMP, true)
 
 
+## Pantulan Poci Pogo dari target aman (platform pantul). Menahan tombol
+## lompat memperkuat pantulan, dan pantulan bisa dirangkai berturut-turut.
+func pogo_bounce() -> float:
+	_pogo_chain += 1
+	var held := Input.is_action_pressed("jump")
+	var strength := config.pogo_strong_velocity if held else config.pogo_bounce_velocity
+	velocity.y = strength
+	_air_jumps_left = config.max_air_jumps
+	_set_state(State.JUMP, true)
+	# Tubuh memipih sesaat lalu meregang mengikuti arah pantulan.
+	_sprite.scale = Vector2(SPRITE_SCALE * 1.25, SPRITE_SCALE * 0.7)
+	var tween := create_tween()
+	tween.tween_property(_sprite, "scale", Vector2.ONE * SPRITE_SCALE, 0.18)
+	AudioManager.play_sfx(SFX_DIR + "sfx_poci_charged_jump.wav", -6.0)
+	_dust(&"jump_dust", 0.8)
+	return strength
+
+
 func is_dashing() -> bool:
 	return state == State.DASH
 
 
 func _die() -> void:
+	if is_enraged():
+		_end_rage()
 	velocity = Vector2.ZERO
 	_state_timer = config.dead_time
 	_set_state(State.DEAD)

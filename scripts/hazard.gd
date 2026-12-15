@@ -8,6 +8,12 @@ enum Mode { SPIKES, THORN_BUSH }
 
 const DIR := "res://assets/hazards/"
 const SPIKE_SIZE := 64.0
+const THORN_BUSH_SIZE := 128.0
+const SPIKE_WARNING_TEXTURE := preload(DIR + "hazard_spike_warning_indicator.png")
+const EMERALD_SPIKE_SHEET := "res://third_party/emerald_ruins/spike_trap.png"
+const EMERALD_SPIKE_FRAME_SIZE := Vector2(128, 85)
+const EMERALD_SPIKE_FRAME_COUNT := 6
+const EMERALD_SPIKE_PHASE_FRAMES := [0, 2, 4]
 
 @export var mode: Mode = Mode.SPIKES
 @export var width := 64.0
@@ -23,6 +29,8 @@ enum Phase { INACTIVE, WARNING, ACTIVE }
 var _phase: Phase = Phase.INACTIVE
 var _timer := 0.0
 var _sprites: Array[Sprite2D] = []
+var _spike_textures: Array[Texture2D] = []
+var _spike_warning: Node2D
 var _shape: CollisionShape2D
 
 
@@ -42,25 +50,64 @@ func _ready() -> void:
 	add_child(_shape)
 
 	if mode == Mode.THORN_BUSH:
-		_add_sprite("hazard_thorn_bush.png", 0.0)
+		var thorn_texture := preload(DIR + "hazard_thorn_bush.png")
+		_add_sprite(thorn_texture, 0.0, THORN_BUSH_SIZE / thorn_texture.get_width())
 		_set_phase(Phase.ACTIVE)
 	else:
+		_spike_textures = _load_spike_textures()
+		var inactive_texture := _spike_textures[Phase.INACTIVE]
+		var sprite_scale := SPIKE_SIZE / inactive_texture.get_width()
 		var count := maxi(int(ceil(width / SPIKE_SIZE)), 1)
 		var left := -count * SPIKE_SIZE * 0.5
+		_spike_warning = Node2D.new()
+		_spike_warning.hide()
 		for i in count:
-			_add_sprite("hazard_ground_spikes_inactive.png", left + i * SPIKE_SIZE + SPIKE_SIZE * 0.5)
+			var center_x := left + (i + 0.5) * SPIKE_SIZE
+			_add_sprite(inactive_texture, center_x, sprite_scale)
+			_add_spike_warning(center_x)
+		add_child(_spike_warning)
 		_timer = fposmod(phase_offset, inactive_time + warning_time + active_time)
 		_update_phase()
 
 
-func _add_sprite(file: String, center_x: float) -> void:
-	var tex := load(DIR + file) as Texture2D
+func _load_spike_textures() -> Array[Texture2D]:
+	var sheet := load(EMERALD_SPIKE_SHEET) as Texture2D if ResourceLoader.exists(EMERALD_SPIKE_SHEET) else null
+	var expected_size := Vector2(
+		EMERALD_SPIKE_FRAME_SIZE.x * EMERALD_SPIKE_FRAME_COUNT, EMERALD_SPIKE_FRAME_SIZE.y
+	)
+	if sheet == null or sheet.get_size() != expected_size:
+		return [
+			preload(DIR + "hazard_ground_spikes_inactive.png"),
+			preload(DIR + "hazard_ground_spikes_warning.png"),
+			preload(DIR + "hazard_ground_spikes_active.png"),
+		]
+
+	var textures: Array[Texture2D] = []
+	for frame in EMERALD_SPIKE_PHASE_FRAMES:
+		var texture := AtlasTexture.new()
+		texture.atlas = sheet
+		texture.region = Rect2(Vector2(frame * EMERALD_SPIKE_FRAME_SIZE.x, 0), EMERALD_SPIKE_FRAME_SIZE)
+		texture.filter_clip = true
+		textures.append(texture)
+	return textures
+
+
+func _add_sprite(texture: Texture2D, center_x: float, sprite_scale := 1.0) -> void:
 	var sprite := Sprite2D.new()
-	sprite.texture = tex
+	sprite.texture = texture
 	sprite.centered = false
-	sprite.position = Vector2(center_x - tex.get_width() * 0.5, -tex.get_height())
+	sprite.scale = Vector2.ONE * sprite_scale
+	var size := texture.get_size() * sprite_scale
+	sprite.position = Vector2(center_x - size.x * 0.5, -size.y)
 	add_child(sprite)
 	_sprites.append(sprite)
+
+
+func _add_spike_warning(center_x: float) -> void:
+	var chevron := Sprite2D.new()
+	chevron.texture = SPIKE_WARNING_TEXTURE
+	chevron.position = Vector2(center_x, -29.5)
+	_spike_warning.add_child(chevron)
 
 
 func _physics_process(delta: float) -> void:
@@ -92,18 +139,11 @@ func _update_phase() -> void:
 
 func _set_phase(new_phase: Phase) -> void:
 	_phase = new_phase
-	if _sprites.is_empty():
-		return
-	var file := "hazard_thorn_bush.png"
-	match _phase:
-		Phase.INACTIVE: file = "hazard_ground_spikes_inactive.png"
-		Phase.WARNING: file = "hazard_ground_spikes_warning.png"
-		Phase.ACTIVE: file = "hazard_ground_spikes_active.png"
 	if mode == Mode.THORN_BUSH:
 		return
-	var tex := load(DIR + file) as Texture2D
 	for sprite in _sprites:
-		sprite.texture = tex
+		sprite.texture = _spike_textures[new_phase]
+	_spike_warning.visible = new_phase == Phase.WARNING
 
 
 func is_dangerous() -> bool:

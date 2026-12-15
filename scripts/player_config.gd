@@ -26,6 +26,14 @@ extends Resource
 @export var dash_time := 0.18
 @export var dash_cooldown := 0.8
 
+@export_group("Poci Pogo")
+@export var pogo_bounce_velocity := -560.0
+@export var pogo_strong_velocity := -740.0
+
+@export_group("Pemulihan Sukma")
+## Tahan tombol ability di tanah selama ini untuk memulihkan satu hati.
+@export var heal_hold_time := 0.6
+
 @export_group("Damage")
 @export var hurt_time := 0.35
 @export var invulnerability_time := 1.0

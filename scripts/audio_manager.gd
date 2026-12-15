@@ -20,6 +20,17 @@ func _ready() -> void:
 		_sfx_players.append(p)
 
 
+func _exit_tree() -> void:
+	_music.stop()
+	_music.stream = null
+	_ambient.stop()
+	_ambient.stream = null
+	for p in _sfx_players:
+		p.stop()
+		p.stream = null
+	_cache.clear()
+
+
 func play_sfx(path: String, volume_db: float = 0.0, pitch: float = 1.0) -> void:
 	var stream := _get_stream(path)
 	if stream == null:

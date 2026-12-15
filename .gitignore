@@ -5,3 +5,6 @@ __pycache__/
 .godot/
 *.translation
 /android/
+
+# Emerald Ruins by dotplays is installed locally under its asset license.
+/third_party/emerald_ruins/
