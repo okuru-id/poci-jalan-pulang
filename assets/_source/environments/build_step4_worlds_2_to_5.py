@@ -319,7 +319,9 @@ def build_world3_cemetery() -> None:
         d.polygon([(96, 32), (144, 76), (144, H - 18), (48, H - 18), (48, 76)], fill=(92, 94, 126, 255), outline=OUTLINE),
         d.line([(96, 32), (144, 76), (144, H - 18), (48, H - 18), (48, 76), (96, 32)], fill=OUTLINE, width=10),
     ))
-    save_w(Image.open(ROOT / "environments/village/env_village_frangipani_tree_01.png").convert("RGBA"), "environments/cemetery/env_cemetery_frangipani_tree.png")
+    tree = Path("environments/cemetery/env_cemetery_frangipani_tree.png")
+    with Image.open(ROOT / "_source" / tree) as art:
+        art.resize((384, 448), Image.Resampling.LANCZOS).save(ROOT / tree)
     save_w(Image.open(ROOT / "props/village/env_village_wild_flowers_01.png").convert("RGBA"), "props/cemetery/env_cemetery_wild_flowers.png")
     mk_cp("environments/cemetery/env_cemetery_stone_gate.png", 256, 256, lambda im, d, W, H: [
         d.rounded_rectangle((px, 96, px + 76, H - 18), radius=14, fill=(96, 94, 128, 255), outline=OUTLINE, width=10) for px in (64, W - 140)
@@ -490,11 +492,9 @@ def build_world5_spirit_world() -> None:
         im.alpha_composite(glow((W, H), (16, 20, W - 16, 108), CYAN, 135, 14)),
         ImageDraw.Draw(im).rounded_rectangle((18, 42, W - 18, 86), radius=18, fill=(*CYAN, 220), outline=OUTLINE, width=8),
     ))
-    mk_sp("environments/spirit_world/env_spirit_tree.png", 256, 320, lambda im, d, W, H: (
-        im.alpha_composite(glow((W, H), (60, 40, W - 60, 380), CYAN, 115, 28)),
-        ImageDraw.Draw(im).polygon([(220, 610), (242, 310), (270, 310), (292, 610)], fill=(*CREAM, 255), outline=OUTLINE),
-        [ImageDraw.Draw(im).ellipse((cx - 118, cy - 86, cx + 118, cy + 86), fill=col, outline=OUTLINE, width=9) for cx, cy, col in [(166, 240, (*LAVENDER, 245)), (346, 240, (*LAVENDER, 245)), (256, 168, (*CYAN, 255))]],
-    ))
+    tree = Path("environments/spirit_world/env_spirit_tree.png")
+    with Image.open(ROOT / "_source" / tree) as art:
+        art.resize((256, 320), Image.Resampling.LANCZOS).save(ROOT / tree)
     mk_sp("props/spirit_world/env_spirit_floating_crystal.png", 96, 128, lambda im, d, W, H: (
         im.alpha_composite(glow((W, H), (20, 20, W - 20, H - 20), GOLD, 130, 16)),
         ImageDraw.Draw(im).polygon([(96, 20), (150, 128), (96, 236), (42, 128)], fill=(*GOLD, 255), outline=OUTLINE),

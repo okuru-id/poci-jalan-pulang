@@ -715,6 +715,8 @@ Gameplay menggunakan landscape fullscreen.
 Top Left:
 - Health hearts.
 - Spirit energy counter.
+- Meter Sukma di bawah hati. Gunakan bentuk tetes cyan dan penanda
+  biaya pemulihan. Pertahankan ikon dan angka Spirit Energy untuk mata uang.
 
 Top Center:
 - Contextual objective.
@@ -743,6 +745,26 @@ Bottom Right:
 - Maintain contrast against environment.
 - Respect device safe areas.
 
+### Petunjuk kemampuan
+
+- **Poci Pogo** memberi tanda pantul pada target aman. Saat kontak,
+  tubuh Poci memipih sesaat lalu meregang mengikuti arah pantulan.
+- **Tali Kafan** menyorot satu pengait yang bisa dicapai. Garis pendek
+  menunjukkan arah tarikan sebelum pemain menekan tombol.
+- **Lepas Sukma** menyisakan tubuh dengan simpul redup. Tampilkan
+  lingkaran waktu di sekitar roh dan penunjuk arah ke tubuh.
+- **Dua Alam** membedakan jalur aktif lewat siluet utuh dan jalur
+  nonaktif lewat garis putus-putus agar tetap terbaca tanpa warna.
+- **Buka Ikatan** menampilkan kain yang terurai, mata cyan dan
+  indikator durasi. Jaga agar efek tidak menutupi serangan boss.
+
+### Jimat di checkpoint
+
+Tampilkan slot terpakai, kapasitas, ikon, biaya slot dan efek jimat.
+Pemain dapat memasang atau melepas jimat dan melihat perubahan slot
+sebelum mengonfirmasi. Jika kapasitas kurang, pertahankan susunan lama
+dan tampilkan jumlah slot yang dibutuhkan.
+
 ## 18. Mobile Control Design
 
 ### Movement Controls
@@ -765,6 +787,7 @@ Jump merupakan primary gameplay action.
 - Spirit cyan accent.
 - Clear pressed state.
 - Optional charge indicator.
+- Tahan saat mendarat di target Pogo untuk memantul lebih tinggi.
 
 ### Ability Button
 
@@ -773,6 +796,9 @@ Jump merupakan primary gameplay action.
 - Displays active ability icon.
 - Cooldown visualization.
 - Clear unavailable state.
+- Di Phase 2, ketuk untuk Lesat Sukma dan tahan saat di tanah untuk
+  memulihkan satu hati. Tampilkan progres pemulihan. Setelah ambang
+  tahan terlewati, melepas tombol tidak memicu dash.
 
 ### Contextual Button
 
@@ -783,6 +809,9 @@ Muncul hanya ketika Poci berada dekat:
 - Switch.
 - Portal.
 - Interactable object.
+- Pengait Tali Kafan, titik Lepas Sukma dan titik perpindahan Dua Alam.
+
+Saat mengendalikan roh, sediakan aksi kembali ke tubuh setiap saat.
 
 ### Control Requirements
 

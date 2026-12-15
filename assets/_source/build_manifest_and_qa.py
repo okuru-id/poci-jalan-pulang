@@ -27,11 +27,13 @@ def render_qa_preview() -> None:
     SCRATCH_PREVIEW.parent.mkdir(parents=True, exist_ok=True)
     bg = Image.open(ASSETS / "backgrounds/village/bg_village_sky.png").convert("RGBA")
     moon = Image.open(ASSETS / "backgrounds/village/bg_village_moon.png").convert("RGBA")
-    bg.alpha_composite(moon, (1320, 36))
+    bg.alpha_composite(moon.resize((307, 307), Image.Resampling.LANCZOS), (1230, 75))
     for layer in [
         "bg_village_clouds.png",
         "bg_village_mountains.png",
+        "bg_village_distant_trees.png",
         "bg_village_far_houses.png",
+        "bg_village_rice_fields.png",
         "bg_village_midground.png",
         "bg_village_fog.png",
     ]:
@@ -42,14 +44,16 @@ def render_qa_preview() -> None:
     plat_wood = Image.open(ASSETS / "platforms/platform_wooden.png").convert("RGBA")
     plat_bamboo = Image.open(ASSETS / "platforms/platform_bamboo.png").convert("RGBA")
     tile_sheet = Image.open(ASSETS / "tilesets/tileset_village_terrain.png").convert("RGBA")
-    grass_top = tile_sheet.crop((64, 0, 128, 64))
-    dirt_center = tile_sheet.crop((64, 64, 128, 128))
-
+    grass = [tile_sheet.crop((x, 0, x + 64, 64)) for x in (64, 256, 320)]
+    soil = [tile_sheet.crop((x, y, x + 64, y + 64)) for x, y in ((64, 64), (256, 128), (320, 128))]
+    # The foliage extends 10 px above the walking surface in level_world1.gd.
     ground_y = 824
+    tile_y = ground_y - 10
     for gx in range(0, 1920, 64):
-        bg.alpha_composite(grass_top, (gx, ground_y))
-        for gy in range(ground_y + 64, 1080, 64):
-            bg.alpha_composite(dirt_center, (gx, gy))
+        col = gx // 64
+        bg.alpha_composite(grass[col % len(grass)], (gx, tile_y))
+        for row, gy in enumerate(range(tile_y + 64, 1080, 64)):
+            bg.alpha_composite(soil[(col + row) % len(soil)], (gx, gy))
 
     # Floating platforms
     bg.alpha_composite(plat_wood, (580, 660))
@@ -89,6 +93,7 @@ def render_qa_preview() -> None:
 
     # Foreground silhouettes
     bg.alpha_composite(Image.open(ASSETS / "backgrounds/village/bg_village_foreground.png").convert("RGBA"))
+    bg.alpha_composite(Image.open(ASSETS / "backgrounds/village/bg_village_foreground_leaves.png").convert("RGBA"))
 
     # Gameplay HUD & Mobile controls overlay
     h_full = Image.open(ASSETS / "ui/hud/ui_icon_heart_full.png").convert("RGBA").resize((68, 68), Image.Resampling.LANCZOS)

@@ -44,9 +44,11 @@ def compose_world_bg(world: str) -> Image.Image:
             "backgrounds/village/bg_village_sky.png",
             "backgrounds/village/bg_village_clouds.png",
             "backgrounds/village/bg_village_mountains.png",
-            "backgrounds/village/bg_village_rice_fields.png",
+            "backgrounds/village/bg_village_distant_trees.png",
             "backgrounds/village/bg_village_far_houses.png",
+            "backgrounds/village/bg_village_rice_fields.png",
             "backgrounds/village/bg_village_midground.png",
+            "backgrounds/village/bg_village_fog.png",
         ],
         "bamboo_forest": [
             "backgrounds/bamboo_forest/bg_forest_sky.png",

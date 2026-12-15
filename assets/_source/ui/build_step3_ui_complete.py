@@ -163,7 +163,11 @@ def build_branding() -> None:
         moon = Image.open(ROOT / "backgrounds/village/bg_village_moon.png").convert("RGBA")
         ms = int(460 * sc_x)
         canvas.alpha_composite(moon.resize((ms, ms), Image.Resampling.LANCZOS), (int(1280 * sc_x), int(48 * sc_y)))
-        for lyr in ("bg_village_clouds.png", "bg_village_mountains.png", "bg_village_rice_fields.png", "bg_village_far_houses.png", "bg_village_midground.png", "bg_village_fog.png"):
+        for lyr in (
+            "bg_village_clouds.png", "bg_village_mountains.png", "bg_village_distant_trees.png",
+            "bg_village_far_houses.png", "bg_village_rice_fields.png", "bg_village_midground.png",
+            "bg_village_fog.png",
+        ):
             im_l = Image.open(ROOT / "backgrounds/village" / lyr).convert("RGBA").resize((W, H), Image.Resampling.LANCZOS)
             canvas.alpha_composite(im_l)
 

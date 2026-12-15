@@ -1690,6 +1690,10 @@ hingga exit portal.
 ### Phase 2 — Vertical Slice
 
 - Complete Poci animation set untuk mekanik aktif.
+- [ ] Pakai ulang animasi Ghost Dash untuk Lesat Sukma dan cek jejak dash.
+- [ ] Animasi pantulan Poci Pogo, penanda target aman, efek kontak dan SFX.
+- [ ] Meter Sukma, penanda biaya, animasi pemulihan hati dan SFX pengisian.
+- [ ] Petunjuk ketuk dan tahan untuk tutorial dash, Pogo dan pemulihan.
 - Final village environment.
 - Three enemy types.
 - Environment decorations.
@@ -1710,6 +1714,10 @@ mendekati final release.
 ### Phase 3 — MVP
 
 - Complete World 1 assets.
+- [ ] Animasi, VFX dan SFX Sundulan Poci serta Bola Sukma.
+- [ ] Panel jimat di checkpoint, indikator slot dan ikon Uang Kepeng,
+  Bunga Kamboja serta Minyak Kelapa.
+- [ ] Animasi simpul pertama terbuka dan ingatan setelah Raja Tuyul.
 - 8–10 playable levels.
 - Raja Tuyul boss.
 - World map.
@@ -1729,7 +1737,13 @@ mendekati final release.
 - World 3 assets.
 - World 4 assets.
 - World 5 assets.
-- Advanced abilities.
+- [ ] Pengait, tali yang memanjang, penanda dinding dan efek Pantulan Gaib.
+- [ ] Animasi Melayang, Terbang Sukma, Cambuk Kafan dan Putaran Kafan.
+- [ ] Tubuh dan roh terpisah, indikator waktu serta arah untuk Lepas Sukma.
+- [ ] Pasangan platform dan latar alam manusia dan arwah untuk puzzle Dua Alam.
+- [ ] Animasi simpul tersisa, kain terurai dan aura mode Arwah Sejati.
+- [ ] VFX dan SFX Gedebuk spiritual, Jeritan Arwah dan Pelindung Gaib.
+- [ ] Tujuh ikon jimat tambahan sesuai daftar di GAME_SYSTEM.md bagian 9.
 - Additional enemies.
 - Additional bosses.
 - Complete story cutscenes.

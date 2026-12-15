@@ -6,7 +6,6 @@ vegetation, and decorative props per ASSET_LIST.md Sections 3.2 & 8.1.
 """
 
 import math
-import random
 import shutil
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageOps
@@ -185,157 +184,24 @@ def build_poci_missing_concepts() -> None:
     print("Built Poci back, three-quarter, and turnaround concept sheets.")
 
 
-def draw_seamless(canvas: Image.Image, fn, x: float, *args) -> None:
-    W = canvas.size[0]
-    for shift in (-W, 0, W):
-        fn(canvas, x + shift, *args)
-
-
 def build_village_missing_backgrounds() -> None:
-    W, H = 1920, 1080
-
-    # 1. Rice field silhouettes (terraced sawah reflecting pale moonlight & spirit cyan)
-    rice = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    d = ImageDraw.Draw(rice)
-    terraces = [
-        (765, 24, (33, 40, 70, 255), (120, 146, 182, 95)),
-        (802, 20, (29, 36, 63, 255), (138, 182, 198, 105)),
-        (842, 16, (25, 31, 56, 255), (166, 237, 226, 90)),
-    ]
-    for base_y, amp, earth_col, water_col in terraces:
-        pts = []
-        for x in range(0, W + 8, 8):
-            th = 2.0 * math.pi * x / W
-            y = base_y - amp * math.sin(th * 2.0 + base_y * 0.02) - (amp * 0.45) * math.cos(th * 4.0)
-            pts.append((x, y))
-        # Shimmering moonlit paddy water strips
-        water_pts = [(x, y + 7) for x, y in pts] + [(W, H), (0, H)]
-        d.polygon(pts + [(W, H), (0, H)], fill=earth_col)
-        for k in range(8, len(pts) - 8, 22):
-            x0, y0 = pts[k]
-            x1, y1 = pts[min(len(pts) - 1, k + 12)]
-            d.ellipse((x0, y0 + 5, x1, y0 + 18), fill=water_col)
-        d.line(pts, fill=(64, 78, 114, 180), width=4)
-
-    save_asset(rice, BG_DIR / "bg_village_rice_fields.png", SRC_BG_DIR / "bg_village_rice_fields.png")
-
-    # 2. Distant trees silhouette layer
-    trees = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-
-    def draw_banyan_silhouette(c: Image.Image, cx: float, by: float, sc: float) -> None:
-        dd = ImageDraw.Draw(c)
-        col = (27, 34, 60, 245)
-        hi = (46, 58, 92, 180)
-        dd.polygon([(cx - 18 * sc, by), (cx - 10 * sc, by - 110 * sc), (cx + 12 * sc, by - 110 * sc), (cx + 22 * sc, by)], fill=col)
-        for ox, oy, rx, ry in [(-56, -120, 66, 46), (54, -116, 64, 44), (0, -152, 82, 56)]:
-            dd.ellipse((cx + (ox - rx) * sc, by + (oy - ry) * sc, cx + (ox + rx) * sc, by + (oy + ry) * sc), fill=col)
-            dd.arc((cx + (ox - rx) * sc, by + (oy - ry) * sc, cx + (ox + rx) * sc, by + (oy + ry) * sc), start=200, end=335, fill=hi, width=3)
-
-    rng = random.Random(108)
-    for tx in range(80, W, 190):
-        draw_seamless(trees, draw_banyan_silhouette, tx + rng.randint(-24, 24), 855, rng.uniform(0.75, 1.15))
-    save_asset(trees, BG_DIR / "bg_village_distant_trees.png", SRC_BG_DIR / "bg_village_distant_trees.png")
-
-    # 3. Foreground overhanging leaves (upper corners framing, never blocking gameplay center!)
-    fg_leaves = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    fd = ImageDraw.Draw(fg_leaves)
-    leaf_col = (16, 22, 38, 235)
-    rim_col = (54, 86, 94, 165)
-    fronds = [
-        # Top-left canopy fronds
-        [(0, 0), (240, 18), (310, 82), (160, 92), (0, 56)],
-        [(0, 40), (190, 96), (235, 168), (95, 148), (0, 110)],
-        [(60, 0), (390, 0), (430, 52), (260, 58)],
-        # Top-right canopy fronds
-        [(W, 0), (W - 250, 22), (W - 325, 88), (W - 165, 96), (W, 58)],
-        [(W, 46), (W - 195, 104), (W - 240, 174), (W - 96, 152), (W, 118)],
-        [(W - 60, 0), (W - 400, 0), (W - 440, 54), (W - 265, 60)],
-    ]
-    for poly in fronds:
-        fd.polygon(poly, fill=leaf_col)
-        fd.line(poly[1:4], fill=rim_col, width=3)
-    fg_leaves = fg_leaves.filter(ImageFilter.GaussianBlur(1.2))
-    save_asset(fg_leaves, BG_DIR / "bg_village_foreground_leaves.png", SRC_BG_DIR / "bg_village_foreground_leaves.png")
-    print("Built 3 missing Kampung Sunyi parallax background layers.")
+    BG_DIR.mkdir(parents=True, exist_ok=True)
+    for name in ("rice_fields", "distant_trees", "foreground_leaves"):
+        filename = f"bg_village_{name}.png"
+        shutil.copyfile(SRC_BG_DIR / filename, BG_DIR / filename)
 
 
 def build_village_buildings_and_vegetation() -> None:
-    # --- BUILDINGS (saved in assets/environments/village/) ---
-
-    # 1. Traditional wooden house 02 (Joglo two-tier roof with hanging lantern, 512x512)
-    im = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    # Stone & wood stilts
-    for sx in (240, 420, 604, 784):
-        d.rounded_rectangle((sx - 24, 830, sx + 24, 956), radius=8, fill=WOOD_DARK, outline=OUTLINE, width=10)
-        d.rounded_rectangle((sx - 32, 924, sx + 32, 962), radius=10, fill=STONE_MID, outline=OUTLINE, width=9)
-    # Veranda deck & main walls
-    d.rounded_rectangle((210, 520, 814, 840), radius=18, fill=WOOD_MID, outline=OUTLINE, width=12)
-    d.rectangle((224, 760, 800, 828), fill=WOOD_DARK)
-    for px in range(290, 780, 85):
-        d.line([(px, 532), (px, 760)], fill=WOOD_DARK, width=6)
-    # Glowing carved door + side windows
-    d.rounded_rectangle((454, 596, 570, 764), radius=16, fill=WOOD_DARK, outline=OUTLINE, width=10)
-    d.rounded_rectangle((476, 620, 548, 700), radius=10, fill=GOLD_GLOW, outline=OUTLINE, width=8)
-    for wx in (306, 718):
-        d.rounded_rectangle((wx - 44, 604, wx + 44, 694), radius=12, fill=GOLD_GLOW, outline=OUTLINE, width=9)
-        d.line([(wx, 604), (wx, 694)], fill=OUTLINE, width=7)
-        d.line([(wx - 44, 649), (wx + 44, 649)], fill=OUTLINE, width=7)
-    # Joglo lower wide roof + steep upper crown
-    low_roof = [(116, 546), (256, 396), (768, 396), (908, 546)]
-    top_roof = [(256, 404), (416, 224), (608, 224), (768, 404)]
-    d.polygon(low_roof, fill=ROOF_MID, outline=OUTLINE)
-    d.line(low_roof + [low_roof[0]], fill=OUTLINE, width=12)
-    d.polygon(top_roof, fill=ROOF_MID)
-    d.polygon([(290, 390), (426, 238), (598, 238), (734, 390)], fill=ROOF_HI)
-    d.line(top_roof + [top_roof[0]], fill=OUTLINE, width=12)
-    # Hanging porch lantern
-    d.line([(210, 546), (210, 604)], fill=OUTLINE, width=7)
-    d.rounded_rectangle((184, 600, 236, 662), radius=14, fill=GOLD_GLOW, outline=OUTLINE, width=8)
-    save_asset(im, ENV_DIR / "env_village_house_02.png", SRC_ENV_DIR / "env_village_house_02.png", (512, 512))
-
-    # 2. Traditional wooden house 03 (Cozy woven-bamboo bilik cottage, 512x512)
-    im = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    for sx in (280, 460, 640, 744):
-        d.rounded_rectangle((sx - 20, 842, sx + 20, 956), radius=8, fill=WOOD_DARK, outline=OUTLINE, width=10)
-    d.rounded_rectangle((246, 540, 778, 852), radius=20, fill=(142, 118, 94, 255), outline=OUTLINE, width=12)
-    # Woven bamboo bilik cross-hatch Band
-    d.rectangle((258, 680, 766, 838), fill=(116, 94, 76, 255))
-    for gx in range(280, 760, 44):
-        d.line([(gx, 680), (gx, 838)], fill=OUTLINE, width=5)
-    d.line([(258, 680), (766, 680)], fill=OUTLINE, width=9)
-    # Round-top cozy window & bamboo awning
-    d.rounded_rectangle((350, 586, 462, 676), radius=16, fill=GOLD_GLOW, outline=OUTLINE, width=9)
-    d.rounded_rectangle((566, 586, 678, 766), radius=16, fill=WOOD_MID, outline=OUTLINE, width=10)
-    # Steep curved thatched/bamboo gable roof
-    roof3 = [(146, 566), (512, 236), (878, 566)]
-    d.polygon(roof3, fill=(114, 88, 72, 255))
-    d.polygon([(220, 546), (512, 266), (512, 546)], fill=(138, 108, 86, 255))
-    d.line(roof3 + [roof3[0]], fill=OUTLINE, width=12)
-    save_asset(im, ENV_DIR / "env_village_house_03.png", SRC_ENV_DIR / "env_village_house_03.png", (512, 512))
-
-    # 3. Abandoned house (Cute spooky tilted wooden house with boarded window, moss & cyan spirit wisp, 512x512)
-    im = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    for sx in (260, 440, 620, 770):
-        d.rounded_rectangle((sx - 20, 840, sx + 20, 956), radius=8, fill=(54, 46, 58, 255), outline=OUTLINE, width=10)
-    wall_pts = [(236, 536), (792, 558), (776, 852), (252, 852)]
-    d.polygon(wall_pts, fill=(72, 62, 78, 255))
-    d.line(wall_pts + [wall_pts[0]], fill=OUTLINE, width=12)
-    # Faint cyan spooky glow inside cracked window + wooden X boards
-    d.rounded_rectangle((330, 608, 456, 718), radius=12, fill=(92, 158, 162, 235), outline=OUTLINE, width=9)
-    d.line([(316, 620), (470, 704)], fill=WOOD_HI, width=18)
-    d.line([(316, 620), (470, 704)], fill=OUTLINE, width=6)
-    d.line([(320, 708), (466, 616)], fill=WOOD_MID, width=18)
-    # Sagging mossy roof
-    ab_roof = [(134, 560), (350, 344), (674, 362), (890, 582)]
-    d.polygon(ab_roof, fill=(68, 52, 68, 255))
-    d.line(ab_roof + [ab_roof[0]], fill=OUTLINE, width=12)
-    # Moss patches on roof
-    d.ellipse((280, 336, 470, 412), fill=LEAF_MID, outline=OUTLINE, width=8)
-    d.ellipse((620, 456, 790, 530), fill=LEAF_DARK, outline=OUTLINE, width=8)
-    save_asset(im, ENV_DIR / "env_village_abandoned_house.png", SRC_ENV_DIR / "env_village_abandoned_house.png", (512, 512))
+    # Export the illustrated 2x masters without modifying the originals.
+    ENV_DIR.mkdir(parents=True, exist_ok=True)
+    for stem in (
+        "house_02", "house_03", "abandoned_house", "small_hut",
+        "coconut_tree_01", "frangipani_tree_01",
+    ):
+        name = f"env_village_{stem}.png"
+        with Image.open(SRC_ENV_DIR / name) as art:
+            size = (art.width // 2, art.height // 2)
+            art.resize(size, Image.Resampling.LANCZOS).save(ENV_DIR / name)
 
     # 4. Village gate (Gapura Kampung Sunyi with twin lanterns, 512x512)
     im = Image.new("RGBA", (1024, 1024), (0, 0, 0, 0))
@@ -357,20 +223,6 @@ def build_village_buildings_and_vegetation() -> None:
         d.line([(lx, 354), (lx, 412)], fill=OUTLINE, width=8)
         d.rounded_rectangle((lx - 30, 408, lx + 30, 482), radius=16, fill=GOLD_GLOW, outline=OUTLINE, width=9)
     save_asset(im, ENV_DIR / "env_village_gate.png", SRC_ENV_DIR / "env_village_gate.png", (512, 512))
-
-    # 5. Small wooden hut (Saung sawah gazebo, 384x384)
-    im = Image.new("RGBA", (768, 768), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    for sx in (196, 572):
-        d.rounded_rectangle((sx - 18, 360, sx + 18, 708), radius=10, fill=BAMBOO_MID, outline=OUTLINE, width=10)
-    d.rounded_rectangle((156, 548, 612, 594), radius=14, fill=WOOD_MID, outline=OUTLINE, width=10)
-    for sx in (236, 532):
-        d.rounded_rectangle((sx - 16, 590, sx + 16, 716), radius=8, fill=WOOD_DARK, outline=OUTLINE, width=10)
-    s_roof = [(96, 386), (384, 146), (672, 386)]
-    d.polygon(s_roof, fill=(122, 92, 68, 255))
-    d.polygon([(156, 372), (384, 174), (384, 372)], fill=(152, 118, 86, 255))
-    d.line(s_roof + [s_roof[0]], fill=OUTLINE, width=12)
-    save_asset(im, ENV_DIR / "env_village_small_hut.png", SRC_ENV_DIR / "env_village_small_hut.png", (384, 384))
 
     # 6. Wooden bridge (384x192)
     im = Image.new("RGBA", (768, 384), (0, 0, 0, 0))
@@ -427,63 +279,6 @@ def build_village_buildings_and_vegetation() -> None:
     d.line(w_roof + [w_roof[0]], fill=OUTLINE, width=11)
     save_asset(im, ENV_DIR / "env_village_old_well.png", SRC_ENV_DIR / "env_village_old_well.png", (256, 320))
 
-    # --- LARGE TREES (saved in assets/environments/village/) ---
-
-    # 9. Coconut tree (384x512)
-    im = Image.new("RGBA", (768, 1024), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    # Gracefully curved ringed palm trunk
-    trunk_l, trunk_r = [], []
-    for k in range(21):
-        t = k / 20.0
-        cy = 956 - t * 670
-        cx = 360 + math.sin(t * 1.4) * 76
-        hw = 34 - t * 14
-        trunk_l.append((cx - hw, cy))
-        trunk_r.append((cx + hw, cy))
-    d.polygon(trunk_l + trunk_r[::-1], fill=WOOD_MID)
-    for k in range(3, 19, 3):
-        d.line([trunk_l[k], trunk_r[k]], fill=WOOD_DARK, width=6)
-    d.line(trunk_l, fill=OUTLINE, width=10)
-    d.line(trunk_r, fill=OUTLINE, width=10)
-    tx, ty = 360 + math.sin(1.4) * 76, 286
-    # Palm fronds
-    for dx, dy, flen, col in [
-        (-240, 40, 1.0, LEAF_DARK), (235, 55, 1.0, LEAF_DARK),
-        (-215, -75, 1.0, LEAF_MID), (210, -68, 1.0, LEAF_MID),
-        (-95, -145, 0.9, LEAF_HI), (105, -138, 0.9, LEAF_HI),
-    ]:
-        mx, my = tx + dx * 0.5, ty + dy * 0.5 - 52
-        ex, ey = tx + dx, ty + dy + 42
-        poly = [(tx, ty), (mx - 18, my - 32), (ex, ey), (mx + 14, my + 18)]
-        d.polygon(poly, fill=col)
-        d.line(poly + [poly[0]], fill=OUTLINE, width=9)
-    # Cute cluster of coconuts
-    for cx_c, cy_c in [(tx - 24, ty + 20), (tx + 22, ty + 24), (tx, ty + 40)]:
-        d.ellipse((cx_c - 22, cy_c - 22, cx_c + 22, cy_c + 22), fill=(116, 82, 54, 255), outline=OUTLINE, width=8)
-    save_asset(im, ENV_DIR / "env_village_coconut_tree_01.png", SRC_ENV_DIR / "env_village_coconut_tree_01.png", (384, 512))
-
-    # 10. Frangipani / Kamboja tree (384x448)
-    im = Image.new("RGBA", (768, 896), (0, 0, 0, 0))
-    d = ImageDraw.Draw(im)
-    # Expressive organic branching trunk
-    d.polygon([(334, 836), (356, 510), (220, 350), (254, 326), (384, 468), (512, 336), (546, 364), (416, 520), (442, 836)], fill=(108, 92, 98, 255))
-    d.line([(334, 836), (356, 510), (220, 350), (254, 326), (384, 468), (512, 336), (546, 364), (416, 520), (442, 836)], fill=OUTLINE, width=10)
-    # Lush canopy clusters
-    for cx, cy, rx, ry, col in [
-        (220, 304, 138, 96, LEAF_DARK), (542, 316, 134, 92, LEAF_DARK),
-        (384, 236, 172, 118, LEAF_MID), (240, 286, 108, 72, LEAF_MID),
-        (526, 298, 106, 70, LEAF_MID), (384, 212, 134, 84, LEAF_HI),
-    ]:
-        d.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), fill=col, outline=OUTLINE if col != LEAF_HI else None, width=9)
-    # Iconic 5-petal white-gold kamboja blossoms
-    for fx, fy in [(210, 276), (320, 198), (446, 216), (548, 296), (378, 288)]:
-        for k in range(5):
-            ang = k * 2 * math.pi / 5
-            px, py = fx + math.cos(ang) * 16, fy + math.sin(ang) * 16
-            d.ellipse((px - 12, py - 12, px + 12, py + 12), fill=(252, 248, 236, 255), outline=OUTLINE, width=4)
-        d.ellipse((fx - 8, fy - 8, fx + 8, fy + 8), fill=GOLD_GLOW)
-    save_asset(im, ENV_DIR / "env_village_frangipani_tree_01.png", SRC_ENV_DIR / "env_village_frangipani_tree_01.png", (384, 448))
     print("Built all Kampung Sunyi buildings and trees.")
 
 

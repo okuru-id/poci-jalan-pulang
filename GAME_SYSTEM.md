@@ -90,17 +90,19 @@ identitas utama permainan.
 - Continuous small hopping saat bergerak.
 - Stop movement.
 - Jump.
-- Double jump.
 - Air movement control.
 - Fall.
 - Land.
 
 ### Advanced Movement
 
+- Poci Pogo.
+- Double jump.
 - Charged jump.
 - Ghost dash.
 - Ground slam.
 - Spirit phase.
+- Pantulan Gaib, Tali Kafan, Melayang dan Terbang Sukma.
 
 Advanced movement dibuka secara bertahap melalui
 story progression.
@@ -255,6 +257,77 @@ Melakukan serangan vertikal ke bawah untuk:
 
 Memungkinkan Poci menembus objek spiritual tertentu.
 
+### Progres kemampuan dan eksplorasi
+
+Urutan perolehan mengikuti bagian 13. Pemain tetap memilih level dari
+peta dan bisa kembali ke level lama untuk membuka jalur rahasia.
+Jalur utama hanya boleh memerlukan kemampuan yang sudah bisa diperoleh
+sebelum rintangan tersebut. Sediakan jalan keluar dari setiap jalur opsional.
+
+- **Poci Pogo** memperkuat pantulan saat Poci mendarat di atas target
+  yang aman sambil menahan tombol lompat. Pantulan bisa dirangkai.
+  Stomp biasa tetap berfungsi tanpa menahan tombol.
+- **Pantulan Gaib** memungkinkan Poci melompat dari dinding bertanda.
+- **Tali Kafan** menarik Poci ke pengait yang disorot melalui tombol
+  kontekstual. Lepaskan untuk melanjutkan lompatan dengan momentum.
+- **Melayang** memperlambat jatuh selama tombol lompat ditahan setelah
+  puncak lompatan. **Terbang Sukma** meluncurkan Poci secara horizontal
+  setelah mengisi tenaga di titik peluncuran.
+- **Lepas Sukma** meninggalkan tubuh selama maksimal 8 detik. Roh dapat
+  melewati celah, mengaktifkan sakelar spiritual dan berbicara dengan
+  arwah tersembunyi. Pemain bisa kembali lebih awal. Saat waktu habis
+  atau tubuh terkena serangan, kendali kembali ke tubuh dan damage tetap
+  berlaku. Respawn selalu mengembalikan kamera dan kendali ke Poci.
+- **Dua Alam** memungkinkan perpindahan antara alam manusia dan arwah
+  di titik khusus. Misalnya, jembatan rusak menjadi utuh di alam arwah.
+  Tolak perpindahan bila posisi tujuan terhalang atau tidak aman.
+
+### Sukma dan Buka Ikatan
+
+Sukma adalah energi tempur sementara, terpisah dari mata uang Spirit
+Energy di bagian 10. Serangan yang berhasil mengenai musuh mengisi
+Sukma hingga kapasitas awal 100. Gerakan, puzzle, Pogo dan Gedebuk
+dasar tetap gratis agar jalur utama bisa dilalui saat Sukma kosong.
+
+| Aksi | Biaya awal | Efek |
+|---|---:|---|
+| Pemulihan | 33 | Pulihkan satu hati jika kesehatan belum penuh |
+| Bola Sukma | 25 | Serangan jarak jauh |
+| Gedebuk spiritual | 30 | Tambahkan gelombang area pada Gedebuk |
+| Jeritan Arwah | 40 | Serang area di atas Poci |
+| Pelindung Gaib | 20 | Tangkis serangan dengan waktu yang tepat |
+| Buka Ikatan | 100 | Masuk mode Arwah Sejati selama 10 detik |
+
+Setiap kemenangan pertama atas boss membuka satu simpul kafan dan
+mengembalikan satu ingatan Poci. Setelah empat simpul terbuka, Poci
+bisa mengaktifkan Buka Ikatan di Alam Arwah sebelum boss terakhir.
+Mode ini meningkatkan kecepatan dan kekuatan serangan. Simpul kelima
+menutup cerita. Mengulang boss tidak memberikan simpul tambahan.
+
+### Jimat Nusantara
+
+Pemain memasang jimat di checkpoint. Kapasitas awal 3 slot dan dapat
+ditingkatkan hingga 11 melalui eksplorasi. Jimat bersifat opsional,
+terpisah dari kosmetik dan tidak dijual dengan uang nyata.
+
+| Jimat | Slot | Efek pasif |
+|---|---:|---|
+| Uang Kepeng | 1 | Menarik collectible terdekat |
+| Bunga Kamboja | 2 | Mempercepat pemulihan hati |
+| Benang Merah | 2 | Memperpanjang jangkauan Cambuk Kafan |
+| Minyak Kelapa | 2 | Memperpendek cooldown Lesat Sukma |
+| Lonceng Arwah | 1 | Memberi tanda saat dekat ruang rahasia |
+| Cermin Gaib | 3 | Memantulkan proyektil |
+| Lilin Abadi | 2 | Menambah kapasitas Sukma |
+| Bulu Gagak | 1 | Memperpanjang durasi Melayang |
+| Topeng Roh | 3 | Meningkatkan damage saat tersisa satu hati |
+| Batu Rembulan | 4 | Memulihkan Sukma perlahan |
+
+### Konfigurasi
+
+Biaya, durasi, kapasitas dan efek di atas adalah nilai awal untuk
+playtest. Simpan di Godot Resource agar dapat disetel melalui Inspector.
+
 Setiap ability memiliki:
 
 - Unlock condition.
@@ -348,9 +421,11 @@ Combat harus sederhana dan tidak terlalu dominan.
 
 ### Attack Methods
 
-- Jump stomp.
-- Ground slam.
-- Ghost dash pada enemy tertentu.
+- Jump stomp dan Poci Pogo.
+- Sundulan Poci untuk serangan dasar jarak dekat.
+- Cambuk Kafan untuk jangkauan menengah dan Putaran Kafan untuk area sekitar.
+- Gedebuk (Ground Slam) dan Lesat Sukma (Ghost Dash) pada musuh tertentu.
+- Kemampuan berbiaya Sukma sesuai bagian 9.
 - Environmental interaction.
 
 ### Combat Feedback
@@ -373,34 +448,38 @@ Tidak menggunakan gore atau kekerasan realistis.
 - Basic movement.
 - Basic enemies.
 - Jumping challenges.
-- Unlock double jump.
+- Buka Lesat Sukma (Ghost Dash) dan Poci Pogo.
+- Kenalkan Sukma, pemulihan dan jimat pertama.
 
 ### World 2: Hutan Bambu
 
 - Vertical platforming.
 - Moving platforms.
 - Environmental puzzles.
-- Unlock charged jump.
+- Buka Charged Jump, Pantulan Gaib dan Tali Kafan.
+- Sediakan pengait menuju jalur opsional di Kampung Sunyi.
 
 ### World 3: Pemakaman Tua
 
 - Hidden passages.
 - Haunted platforms.
-- Unlock ghost dash.
+- Buka Lompat Arwah (Double Jump), Gedebuk (Ground Slam) dan Lepas Sukma.
+- Gunakan roh untuk mengaktifkan sakelar di balik celah makam.
 
 ### World 4: Candi Terlarang
 
 - Mechanical puzzles.
 - Ancient traps.
 - Destructible platforms.
-- Unlock ground slam.
+- Buka Tembus Dimensi (Spirit Phase) dan Melayang.
+- Kenalkan Dua Alam melalui puzzle jembatan di candi.
 
 ### World 5: Alam Arwah
 
 - Floating islands.
 - Spirit platforms.
 - Gravity variation.
-- Unlock spirit phase.
+- Buka Terbang Sukma dan Buka Ikatan (mode Arwah Sejati).
 - Final boss.
 
 Target full release:
@@ -582,6 +661,9 @@ Data yang disimpan:
 - Collected spirit energy.
 - Collected memory fragments.
 - Unlocked abilities.
+- Simpul kafan yang terbuka dan hadiah boss yang sudah diklaim.
+- Jimat yang dimiliki, jimat terpasang dan kapasitas slot.
+- Jalur rahasia yang sudah ditemukan dan perubahan puzzle permanen.
 - Owned cosmetics.
 - Equipped cosmetics.
 - Best completion times.
@@ -797,6 +879,10 @@ Monetization bukan prioritas MVP.
 - Sound effects.
 - Gameplay HUD.
 - Complete gameplay flow.
+- Satu level Kampung Sunyi dengan tutorial Lesat Sukma dan Poci Pogo.
+- Rangkaian dua pantulan menuju collectible opsional dan rute biasa
+  yang tetap aman jika pemain gagal memantul.
+- Prototipe Sukma dari stomp dan pemulihan satu hati lewat tombol ability.
 
 ### Phase 3: MVP
 
@@ -810,11 +896,17 @@ Monetization bukan prioritas MVP.
 - Save system.
 - Settings.
 - Basic cosmetics.
+- Sundulan Poci, Bola Sukma dan tiga jimat awal (Uang Kepeng,
+  Bunga Kamboja dan Minyak Kelapa).
+- Satu simpul dari Raja Tuyul, pemilihan jimat di checkpoint dan
+  penyimpanan progres saat mengulang level.
 
 ### Phase 4: Full Release
 
 - Remaining worlds.
-- Advanced abilities.
+- Dunia 2–5 mengikuti bagian 13, termasuk Tali Kafan, Lepas Sukma,
+  Dua Alam dan Buka Ikatan. Buka rute baru di level sebelumnya.
+- Lengkapi serangan, aksi Sukma dan tujuh jimat yang tersisa.
 - Additional bosses.
 - Secret levels.
 - Additional cosmetics.
@@ -831,6 +923,10 @@ Game MVP dianggap selesai apabila:
 - Semua level dapat diselesaikan.
 - Checkpoint dan respawn berfungsi.
 - Save data tetap tersedia setelah restart.
+- Pemain dapat menyelesaikan World 1 tanpa jimat dan dengan Sukma kosong.
+- Pemulihan hanya memotong Sukma saat hati benar-benar dipulihkan.
+- Mengulang Raja Tuyul tidak menggandakan simpul. Jimat terpasang
+  tetap tersimpan setelah restart dan tidak melebihi kapasitas slot.
 - Tidak terdapat progression blocker.
 - Collision dan damage berjalan konsisten.
 - Gameplay dapat dimainkan secara offline.
