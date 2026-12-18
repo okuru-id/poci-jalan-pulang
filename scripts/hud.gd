@@ -166,7 +166,7 @@ func _on_sukma_changed(sukma: int) -> void:
 	if is_instance_valid(_sukma_meter):
 		_sukma_meter.value = sukma
 	if is_instance_valid(_sukma_label):
-		_sukma_label.text = "Sukma %d  •  Ludah x%d" % [sukma, GameState.get_spit_quota()]
+		_sukma_label.text = "Sukma %d  •  Pulih x%d" % [sukma, GameState.get_heal_quota()]
 
 
 func _on_score_changed(score: int) -> void:

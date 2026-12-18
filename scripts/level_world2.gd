@@ -1,3 +1,4 @@
+@tool
 extends Node2D
 ## World 2 - Hutan Bambu (Expanded Vertical Layout ala Hollow Knight).
 ## Panjang 9600 px dengan kanopi bambu atas, ngarai kabut bawah, dan tebing kuil.
@@ -26,7 +27,7 @@ const GRASS_PATTERN := [0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 0]
 const SOIL_PATTERN := [0, 1, 0, 1, 0, 1, 0, 1]
 const MUSIC := "res://assets/audio/music/music_world_bamboo_forest.ogg"
 const BOSS_MUSIC := "res://assets/audio/music/music_boss_forest.ogg"
-const AMBIENT := "res://assets/audio/ambient/ambient_bamboo_forest.ogg"
+const AMBIENT := "res://assets/audio/ambient/ambient_bamboo_movement.ogg"
 
 const SPAWN := Vector2(120.0, GROUND_TOP - 36.0)
 
@@ -135,10 +136,16 @@ const FIREFLY_REGIONS := [
 ]
 
 const TUTORIALS := [
-	[430.0, "Hutan Bambu. Awas Genderuwo! Injak untuk isi Sukma, lalu tekan F/C untuk Ludah Pocong."],
+	[430.0, "Hutan Bambu. Awas Genderuwo! Kumpulkan Spirit untuk Ludah Pocong (F/C) & Mode Marah (R)."],
 	[1040.0, "Tahan S/Bawah + Spasi di platform bambu untuk turun ke jalur bawah."],
 	[2440.0, "Pilih jalur kanopi atas atau turun ke Ngarai Kabut di bawah!"],
 ]
+
+# Teks papan yang sama dalam bahasa gerakan joystick untuk perangkat sentuh.
+const TOUCH_TUTORIALS := {
+	0: "Hutan Bambu. Awas Genderuwo! Kumpulkan Spirit lalu ketuk SKILL untuk Ludah Pocong.",
+	1: "Tarik joystick kiri ke bawah di platform bambu untuk turun ke jalur bawah.",
+}
 
 # Sulur gantung ditempatkan tepat di bawah jembatan bambu atas & tengah: [x, y_atas, skala].
 const VINES := [
@@ -209,9 +216,30 @@ var _finished := false
 var _tut_shown := {}
 var _fireflies: Array[Dictionary] = []
 var _firefly_time := 0.0
+var _editor_preview_built := false
+
+
+func _build_editor_preview() -> void:
+	# Hanya membangun lapisan visual agar peta terlihat di viewport 2D editor.
+	if not is_inside_tree():
+		return
+	_editor_preview_built = true
+	for child in get_children():
+		child.free()
+	_fireflies.clear()
+	_build_background()
+	_build_terrain()
+	_build_platforms()
+	_build_bounce_platforms()
+	_build_terrain_accents()
+	_build_decor()
+	_build_fireflies()
+	_build_vines()
 
 
 func _ready() -> void:
+	if Engine.is_editor_hint():
+		return
 	GameState.reset_run()
 	_build_background()
 	_build_terrain()
@@ -516,6 +544,10 @@ func _place_at(path: String, x: float, surface_y: float, sprite_scale: float) ->
 
 
 func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		if not _editor_preview_built and is_inside_tree():
+			_build_editor_preview()
+		return
 	_firefly_time += delta
 	for f in _fireflies:
 		var sprite: Sprite2D = f["sprite"]
@@ -546,7 +578,10 @@ func _process(delta: float) -> void:
 		var ty := _ground_y_at(tx)
 		if absf(_player.global_position.x - tx) < 90.0 and absf(_player.global_position.y - ty) < 140.0:
 			_tut_shown[i] = true
-			_hud.show_message(str(t[1]), 3.5)
+			var tutorial_text := str(t[1])
+			if TouchControls.is_touch_layout_active():
+				tutorial_text = str(TOUCH_TUTORIALS.get(i, tutorial_text))
+			_hud.show_message(tutorial_text, 3.5)
 
 
 func _on_heal_progress_changed(progress: float) -> void:
@@ -580,8 +615,8 @@ func _build_enemies() -> void:
 		e.patrol_max_x = g[2]
 		add_child(e)
 
-	# Boss World 2: Penjaga Hutan Bambu di dataran kuil akhir.
-	var boss := BossPenjagaHutan.new()
+	# Boss World 2: Raja Genderuwo di dataran kuil akhir.
+	var boss := RajaGenderuwo.new()
 	boss.position = Vector2(BOSS_POS_X, _ground_y_at(BOSS_POS_X))
 	boss.patrol_min_x = BOSS_ARENA_MIN_X
 	boss.patrol_max_x = BOSS_ARENA_MAX_X
@@ -593,13 +628,13 @@ func _build_enemies() -> void:
 func _on_boss_engaged() -> void:
 	AudioManager.play_music(BOSS_MUSIC, -7.0)
 	if is_instance_valid(_hud):
-		_hud.show_message("Penjaga Hutan Bambu terbangun!", 3.0)
+		_hud.show_message("Raja Genderuwo terbangun!", 3.0)
 
 
 func _on_boss_defeated() -> void:
 	AudioManager.play_music(MUSIC, -9.0)
 	if is_instance_valid(_hud):
-		_hud.show_message("Penjaga Hutan Bambu dikalahkan! Menuju portal...", 3.5)
+		_hud.show_message("Raja Genderuwo dikalahkan! Menuju portal...", 3.5)
 
 
 func _build_checkpoints() -> void:

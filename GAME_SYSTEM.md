@@ -556,7 +556,7 @@ Setiap world memiliki boss dengan karakteristik unik.
 ### Boss Examples
 
 - Raja Tuyul.
-- Penjaga Hutan Bambu.
+- Raja Genderuwo.
 - Ratu Kuntilanak.
 - Penjaga Candi.
 - Raja Arwah.

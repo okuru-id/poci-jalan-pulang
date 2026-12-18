@@ -8,12 +8,13 @@ signal score_changed(score: int)
 signal checkpoint_reached(position: Vector2)
 
 const MAX_HEALTH := 3
-## Sukma: energi tempur sementara (terpisah dari spirit energy/mata uang).
+## Sukma: energi pemulihan nyawa (diisi dari serangan stomp/dash ke musuh).
 const MAX_SUKMA := 100
 const STOMP_SUKMA_GAIN := 25
 const HEAL_SUKMA_COST := 33
-const SPIT_SUKMA_COST := 1
-const RAGE_SUKMA_COST := 25
+## Spirit Energy: dipakai untuk skill Ludah Pocong dan Mode Marah.
+const SPIT_SPIRIT_COST := 1
+const RAGE_SPIRIT_COST := 10
 
 var max_health := MAX_HEALTH
 var health := MAX_HEALTH
@@ -74,6 +75,15 @@ func steal_spirit(amount: int) -> int:
 	return taken
 
 
+## Kurangi Spirit Energy hanya jika cukup. Kembalikan true jika biaya terbayar.
+func spend_spirit(amount: int) -> bool:
+	if spirit < amount:
+		return false
+	spirit -= amount
+	spirit_changed.emit(spirit)
+	return true
+
+
 ## Isi Sukma dari serangan yang mengenai musuh (stomp/dash), sampai kapasitas.
 func add_sukma(amount: int) -> void:
 	var new_sukma := mini(sukma + amount, MAX_SUKMA)
@@ -92,9 +102,14 @@ func spend_sukma(amount: int) -> bool:
 	return true
 
 
-## Kuota tembakan Ludah Pocong yang tersedia dari Sukma saat ini.
+## Kuota tembakan Ludah Pocong yang tersedia dari Spirit Energy saat ini.
 func get_spit_quota() -> int:
-	return sukma / SPIT_SUKMA_COST
+	return spirit / SPIT_SPIRIT_COST
+
+
+## Kuota pemulihan hati yang tersedia dari Sukma saat ini.
+func get_heal_quota() -> int:
+	return sukma / HEAL_SUKMA_COST
 
 
 func add_score(amount: int) -> void:

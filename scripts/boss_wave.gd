@@ -1,11 +1,12 @@
 class_name BossWave
 extends Area2D
-## Gelombang energi/kejut serangan Raja Tuyul (harus dilompati Poci).
+## Gelombang kejut dan dorongan Raja Tuyul.
 
 var direction := 1
 var speed := 320.0
 var lifetime := 1.4
 var damage := 1
+var push_velocity := Vector2.ZERO
 var tint := Color(1.0, 0.86, 0.35, 0.95)
 var wave_scale := 0.85
 
@@ -60,7 +61,10 @@ func _on_body_entered(body: Node2D) -> void:
 		var player := body as Player
 		if not (player.state in [Player.State.DEAD, Player.State.RESPAWN]) and not player.is_dashing():
 			_hit = true
-			player.take_damage(global_position.x, damage)
+			if push_velocity != Vector2.ZERO:
+				player.take_push(Vector2(direction * push_velocity.x, push_velocity.y))
+			else:
+				player.take_damage(global_position.x, damage)
 			_burst()
 	elif body is StaticBody2D or body is TileMapLayer:
 		_hit = true

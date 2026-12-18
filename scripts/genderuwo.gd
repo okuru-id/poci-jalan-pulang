@@ -7,7 +7,9 @@ extends Area2D
 enum Variant { NORMAL, ELDER }
 enum AiState { PATROL, CHARGE, WINDUP, SLAM, STUNNED, DEAD }
 
-const ANIM_DIR := "res://assets/characters/enemies/genderuwo/enemy_genderuwo_"
+const ANIM_DIR := "res://assets/characters/enemies/genderuwo/enemy_genderuwo_side_"
+const FRAME_SIZE := 256
+const SPRITE_GROUND_Y := 233.0
 const SFX_DIR := "res://assets/audio/sfx/enemy/"
 const GRAVITY := 1400.0
 const PIT_DESPAWN_Y := 1600.0
@@ -29,10 +31,7 @@ var _ai: AiState = AiState.PATROL
 var _timer := 0.0
 var _cooldown := 0.0
 var _invul := 0.0
-var _anim_time := 0.0
 var _step_dust_timer := 0.0
-var _base_scale := 0.52
-var _base_sprite_pos := Vector2.ZERO
 var _slam_triggered := false
 var _grunted := false
 
@@ -59,9 +58,7 @@ func _ready() -> void:
 		_stomp_cutoff = 44.0
 	_hp = _max_hp
 
-	_base_scale = 0.62 if variant == Variant.ELDER else 0.52
-	# Telapak kaki Genderuwo di y=235 pada frame 256px -> pakai 230 agar menapak pas di rumput.
-	_base_sprite_pos = Vector2(0.0, -(230.0 - 128.0) * _base_scale)
+	var sprite_scale := 0.62 if variant == Variant.ELDER else 0.52
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = Vector2(68.0, 108.0) if variant == Variant.ELDER else Vector2(56.0, 90.0)
@@ -70,20 +67,19 @@ func _ready() -> void:
 	add_child(shape)
 
 	var frames := FrameLoader.new_frames()
-	FrameLoader.add_anim(frames, &"idle", ANIM_DIR + "idle", 8.0, true)
-	FrameLoader.add_anim(frames, &"walk", ANIM_DIR + "walk", 9.0, true)
-	FrameLoader.add_anim(frames, &"charge", ANIM_DIR + "charge", 13.0, true)
-	FrameLoader.add_anim(frames, &"windup", ANIM_DIR + "attack_anticipation", 10.0, false)
-	FrameLoader.add_anim(frames, &"slam", ANIM_DIR + "slam_attack", 13.0, false)
-	FrameLoader.add_anim(frames, &"hurt", ANIM_DIR + "hurt", 12.0, false)
-	FrameLoader.add_anim(frames, &"stunned", ANIM_DIR + "stunned", 9.0, true)
-	FrameLoader.add_anim(frames, &"death", ANIM_DIR + "death", 11.0, false)
+	_add_animation(frames, &"idle", "idle", 8.0, true)
+	_add_animation(frames, &"walk", "walk", 9.0, true)
+	_add_animation(frames, &"charge", "charge", 13.0, true)
+	_add_animation(frames, &"windup", "attack_anticipation", 10.0, false)
+	_add_animation(frames, &"slam", "slam_attack", 13.0, false)
+	_add_animation(frames, &"hurt", "hurt", 12.0, false)
+	_add_animation(frames, &"stunned", "stunned", 9.0, true)
+	_add_animation(frames, &"death", "death", 11.0, false)
 
 	_sprite = AnimatedSprite2D.new()
 	_sprite.sprite_frames = frames
-	_sprite.scale = Vector2.ONE * _base_scale
-	# Kaki Genderuwo pada frame 256x256 berada di y=236 (jarak 108px dari pusat 128).
-	_sprite.position = _base_sprite_pos
+	_sprite.scale = Vector2.ONE * sprite_scale
+	_sprite.position.y = (FRAME_SIZE * 0.5 - SPRITE_GROUND_Y) * sprite_scale
 	_sprite.modulate = _base_tint()
 	add_child(_sprite)
 	_sprite.play(&"walk")
@@ -107,11 +103,24 @@ func _ready() -> void:
 		patrol_max_x = position.x + 140.0
 
 
+static func _add_animation(frames: SpriteFrames, anim: StringName, sheet: String, fps: float, loop: bool) -> void:
+	var texture := load(ANIM_DIR + sheet + ".png") as Texture2D
+	frames.add_animation(anim)
+	frames.set_animation_speed(anim, fps)
+	frames.set_animation_loop(anim, loop)
+	for y in range(0, texture.get_height(), FRAME_SIZE):
+		for x in range(0, texture.get_width(), FRAME_SIZE):
+			var frame := AtlasTexture.new()
+			frame.atlas = texture
+			frame.region = Rect2(x, y, FRAME_SIZE, FRAME_SIZE)
+			frame.filter_clip = true
+			frames.add_frame(anim, frame)
+
+
 func _physics_process(delta: float) -> void:
 	if _ai == AiState.DEAD:
 		return
 
-	_anim_time += delta
 	_cooldown = maxf(_cooldown - delta, 0.0)
 	_invul = maxf(_invul - delta, 0.0)
 	_step_dust_timer = maxf(_step_dust_timer - delta, 0.0)
@@ -129,7 +138,7 @@ func _physics_process(delta: float) -> void:
 			return
 
 	_sprite.flip_h = _dir < 0
-	_update_motion(delta)
+	_update_animation_speed()
 
 	for body in get_overlapping_bodies():
 		if body is Player:
@@ -252,39 +261,12 @@ func _spawn_slam_wave(dir: int) -> void:
 	parent.add_child(wave)
 
 
-func _update_motion(delta: float) -> void:
+func _update_animation_speed() -> void:
 	var spd := absf(_vx)
 	if _sprite.animation == &"walk" or _sprite.animation == &"charge":
 		_sprite.speed_scale = clampf(spd / (_walk_speed if _sprite.animation == &"walk" else _charge_speed), 0.75, 1.30)
 	else:
 		_sprite.speed_scale = 1.0
-
-	var target_offset := Vector2.ZERO
-	var target_scale := Vector2.ONE * _base_scale
-	var target_rot := 0.0
-	match _ai:
-		AiState.PATROL, AiState.CHARGE:
-			# Tetap menapak berat di tanah (tidak memantul naik); cukup ayunan bobot halus.
-			if spd > 8.0:
-				var freq := 9.0 if _ai == AiState.CHARGE else 5.2
-				var step := absf(sin(_anim_time * freq))
-				target_scale = Vector2(_base_scale * (1.02 - step * 0.03), _base_scale * (0.98 + step * 0.03))
-				target_rot = sin(_anim_time * freq) * (0.035 if _ai == AiState.CHARGE else 0.02)
-		AiState.WINDUP:
-			target_scale = Vector2(_base_scale * 0.94, _base_scale * 1.08)
-			target_rot = -_dir * 0.07
-		AiState.SLAM:
-			if _slam_triggered:
-				target_offset.y = 5.0
-				target_scale = Vector2(_base_scale * 1.16, _base_scale * 0.86)
-			else:
-				target_offset.y = -6.0
-				target_scale = Vector2(_base_scale * 0.95, _base_scale * 1.06)
-		AiState.STUNNED:
-			target_rot = sin(_anim_time * 16.0) * 0.06
-	_sprite.position = _sprite.position.lerp(_base_sprite_pos + target_offset, minf(1.0, delta * 16.0))
-	_sprite.scale = _sprite.scale.lerp(target_scale, minf(1.0, delta * 15.0))
-	_sprite.rotation = lerpf(_sprite.rotation, target_rot, minf(1.0, delta * 15.0))
 
 
 func _play_if_not(anim: StringName) -> void:
@@ -365,9 +347,6 @@ func _defeat(grant_sukma: bool = true) -> void:
 	AudioManager.play_sfx(SFX_DIR + "sfx_enemy_defeat.wav", -3.0)
 	VfxOnce.spawn(get_parent() as Node2D, "res://assets/effects/vfx_enemy_defeat",
 			global_position + Vector2(0.0, -56.0), 1.0, 24.0)
-	_sprite.position = _base_sprite_pos
-	_sprite.scale = Vector2.ONE * _base_scale
-	_sprite.rotation = 0.0
 	_sprite.speed_scale = 1.0
 	_sprite.modulate = Color.WHITE
 	_sprite.play(&"death")

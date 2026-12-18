@@ -12,19 +12,24 @@ signal rage_seconds_changed(seconds: int)
 
 enum State { IDLE, HOP, JUMP, FALL, LAND, DASH, HURT, DEAD, RESPAWN }
 
-const ANIM_DIR := "res://assets/characters/poci/animations/char_poci_"
+const ANIM_DIR := "res://assets/characters/poci/blender/poci_"
 const SFX_DIR := "res://assets/audio/sfx/player/"
 const VFX_DIR := "res://assets/effects/vfx_"
-const SPRITE_SCALE := 0.4
+const SPRITE_SCALE := 0.35
 const HALF_HEIGHT := 36.0
 const SPRITE_FEET_OFFSET := 110.0 # jarak kaki dari tengah frame 256px
 const ONE_WAY_LAYER := 8
 const DROP_THROUGH_TIME := 0.22
 const SPIT_COOLDOWN := 0.35
 const RAGE_DURATION := 10.0
-const RAGE_SHEET := preload("res://assets/characters/poci/animations/char_poci_rage_sheet.png")
-const HENSHIN_SHEET := preload("res://assets/characters/poci/animations/char_poci_henshin_sheet.png")
-const BITE_SHEET := preload("res://assets/characters/poci/animations/char_poci_rage_bite_sheet.png")
+const RAGE_SPEED_MULTIPLIER := 1.5
+const RAGE_JUMP_MULTIPLIER := 1.2
+const PUSH_RECOVERY_TIME := 0.25
+const RAGE_FIRE := preload("res://resources/poci_rage_fire.gdshader")
+const DEATH_DISSOLVE := preload("res://resources/poci_death_dissolve.gdshader")
+const DEATH_SOUL_START := 0.39
+const DEATH_DISSOLVE_END := 0.57
+const DEATH_PIT_SCREEN_INSET := 224.0
 
 @export var config: PlayerConfig
 ## Jika > 0, menggantikan config.kill_y untuk level dengan area bawah yang dalam.
@@ -57,6 +62,9 @@ var _queued_bite_dir := 0
 var _normal_frames: SpriteFrames
 var _rage_frames: SpriteFrames
 var _rage_remaining := 0.0
+var _rage_fire: ColorRect
+var _death_material := ShaderMaterial.new()
+var _death_soul: AnimatedSprite2D
 
 
 func _ready() -> void:
@@ -79,75 +87,90 @@ func _build_body() -> void:
 	shape.shape = capsule
 	add_child(shape)
 
+	# Pangkal api di tengah badan, di belakang kedua sprite.
+	_rage_fire = ColorRect.new()
+	_rage_fire.size = Vector2(120, 112)
+	_rage_fire.pivot_offset = Vector2(120, 56)
+	_rage_fire.position = -_rage_fire.pivot_offset
+	_rage_fire.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var fire_material := ShaderMaterial.new()
+	fire_material.shader = RAGE_FIRE
+	_rage_fire.material = fire_material
+	_rage_fire.hide()
+	add_child(_rage_fire)
+
 	_sprite = AnimatedSprite2D.new()
-	_normal_frames = _build_frames()
-	_rage_frames = _build_rage_frames()
+	_normal_frames = _build_frames("normal")
+	_rage_frames = _build_frames("marah")
 	_sprite.sprite_frames = _normal_frames
 	_sprite.scale = Vector2.ONE * SPRITE_SCALE
 	_sprite.position = Vector2(0.0, HALF_HEIGHT - SPRITE_FEET_OFFSET * SPRITE_SCALE)
 	add_child(_sprite)
+	_death_material.shader = DEATH_DISSOLVE
 
-	# Animasi gerak tetap berjalan di balik henshin dan gigitan.
+	_death_soul = AnimatedSprite2D.new()
+	_death_soul.sprite_frames = _build_death_soul_frames()
+	_death_soul.scale = _sprite.scale
+	_death_soul.z_index = 3
+	_death_soul.hide()
+	add_child(_death_soul)
+
+	# Animasi gerak tetap berjalan di balik aksi sementara.
 	_action_sprite = AnimatedSprite2D.new()
 	_action_sprite.sprite_frames = _rage_frames
 	_action_sprite.position = _sprite.position
 	_action_sprite.scale = _sprite.scale
 	_action_sprite.hide()
-	_action_sprite.animation_finished.connect(_finish_rage_action)
+	_action_sprite.animation_finished.connect(_finish_action)
 	add_child(_action_sprite)
 
 
-func _build_frames() -> SpriteFrames:
-	var f := FrameLoader.new_frames()
-	FrameLoader.add_anim(f, &"idle", ANIM_DIR + "idle", 8.0, true)
-	FrameLoader.add_anim(f, &"hop", ANIM_DIR + "hop", 14.0, true)
-	FrameLoader.add_anim(f, &"jump", ANIM_DIR + "jump_rise", 12.0, false)
-	FrameLoader.add_anim(f, &"double_jump", ANIM_DIR + "double_jump", 16.0, false)
-	FrameLoader.add_anim(f, &"fall", ANIM_DIR + "fall", 10.0, true)
-	FrameLoader.add_anim(f, &"land", ANIM_DIR + "land", 18.0, false)
-	FrameLoader.add_anim(f, &"dash", ANIM_DIR + "ghost_dash", 18.0, true)
-	FrameLoader.add_anim(f, &"hurt", ANIM_DIR + "hurt", 12.0, false)
-	FrameLoader.add_anim(f, &"death", ANIM_DIR + "death", 10.0, false)
-	FrameLoader.add_anim(f, &"respawn", ANIM_DIR + "respawn", 12.0, false)
-	return f
+func _build_death_soul_frames() -> SpriteFrames:
+	var frames := FrameLoader.new_frames()
+	_add_sheet(frames, &"release", ANIM_DIR + "sukma_death", 24.0)
+	var release_time := maxf(config.dead_time * (1.0 - DEATH_SOUL_START), 0.01)
+	frames.set_animation_speed(&"release", frames.get_frame_count(&"release") / release_time)
+	return frames
 
 
-func _sheet_poses(sheet: Texture2D) -> Array[AtlasTexture]:
-	var poses: Array[AtlasTexture] = []
+func _build_frames(form: String) -> SpriteFrames:
+	var frames := FrameLoader.new_frames()
+	var prefix := ANIM_DIR + form + "_"
+	_add_sheet(frames, &"idle", prefix + "idle", 8.0, true)
+	var hop_fps := 14.0 * RAGE_SPEED_MULTIPLIER if form == "marah" else 14.0
+	_add_sheet(frames, &"hop", prefix + "hop", hop_fps, true)
+	_add_sheet(frames, &"jump", prefix + "jump_rise", 12.0)
+	_add_sheet(frames, &"double_jump", prefix + "double_jump", 16.0)
+	_add_sheet(frames, &"fall", prefix + "fall", 10.0, true)
+	_add_sheet(frames, &"land", prefix + "land", 4.0 / config.land_time)
+	_add_sheet(frames, &"dash", prefix + "ghost_dash", 6.0 / config.dash_time)
+	_add_sheet(frames, &"hurt", prefix + "hurt", 12.0)
+	_add_sheet(frames, &"death", prefix + "death", 10.0)
+	_add_sheet(frames, &"respawn", prefix + "respawn", 12.0)
+	_add_sheet(frames, &"pogo", prefix + "pogo", 18.0)
+	_add_sheet(frames, &"pogo_chain", prefix + "pogo_chain", 18.0)
+	_add_sheet(frames, &"spit", prefix + "spit", 18.0)
+	_add_sheet(frames, &"heal", prefix + "heal", 8.0 / config.heal_hold_time)
+	if form == "marah":
+		_add_sheet(frames, &"bite", prefix + "bite", 18.0)
+		_add_sheet(frames, &"henshin", ANIM_DIR + "transisi_henshin", 16.0)
+	else:
+		_add_sheet(frames, &"revert", ANIM_DIR + "transisi_revert", 24.0)
+	return frames
+
+
+func _add_sheet(frames: SpriteFrames, anim: StringName, path: String, fps: float, loop := false) -> void:
+	var sheet := load(path + ".png") as Texture2D
+	frames.add_animation(anim)
+	frames.set_animation_speed(anim, fps)
+	frames.set_animation_loop(anim, loop)
 	for y in range(0, sheet.get_height(), 256):
 		for x in range(0, sheet.get_width(), 256):
 			var pose := AtlasTexture.new()
 			pose.atlas = sheet
 			pose.region = Rect2(x, y, 256, 256)
-			poses.append(pose)
-	return poses
-
-
-func _build_rage_frames() -> SpriteFrames:
-	# Baris 1: diam. Baris 2: hop. Baris 3: lompat, jatuh, dua pose dash.
-	var poses := _sheet_poses(RAGE_SHEET)
-	var frames := FrameLoader.new_frames()
-	for clip in [
-		[&"idle", 7.0, true, [0, 1, 2, 3]],
-		[&"hop", 12.0, true, [4, 5, 6, 7]],
-		[&"jump", 14.0, false, [5, 8]],
-		[&"double_jump", 16.0, false, [6, 8]],
-		[&"fall", 10.0, false, [7, 9]],
-		[&"land", 18.0, false, [4, 0]],
-		[&"dash", 18.0, false, [10, 11]],
-	]:
-		frames.add_animation(clip[0])
-		frames.set_animation_speed(clip[0], clip[1])
-		frames.set_animation_loop(clip[0], clip[2])
-		for index in clip[3]:
-			frames.add_frame(clip[0], poses[index])
-	for action in [[&"henshin", HENSHIN_SHEET, 8.0], [&"bite", BITE_SHEET, 18.0]]:
-		frames.add_animation(action[0])
-		frames.set_animation_loop(action[0], false)
-		frames.set_animation_speed(action[0], action[2])
-		for pose in _sheet_poses(action[1]):
-			frames.add_frame(action[0], pose)
-	return frames
+			pose.filter_clip = true
+			frames.add_frame(anim, pose)
 
 
 func is_enraged() -> bool:
@@ -160,15 +183,17 @@ func play_rage_bite(target_x: float) -> void:
 		return
 	var offset_x := target_x - global_position.x
 	var direction := facing if is_zero_approx(offset_x) else int(signf(offset_x))
-	if _action_sprite.visible:
+	if _action_sprite.visible and _action_sprite.animation in [&"henshin", &"bite"]:
 		# Musuh tetap menerima damage saat kontak. Hanya visual gigitan yang menunggu.
 		if _action_sprite.animation == &"henshin":
 			_queued_bite_dir = direction
 		return
-	_play_rage_action(&"bite", direction)
+	_play_action(&"bite", direction)
 
 
-func _play_rage_action(anim: StringName, direction: int) -> void:
+func _play_action(anim: StringName, direction: int) -> void:
+	_action_sprite.stop()
+	_action_sprite.sprite_frames = _sprite.sprite_frames
 	_action_sprite.flip_h = direction < 0
 	_sprite.hide()
 	_action_sprite.show()
@@ -177,10 +202,10 @@ func _play_rage_action(anim: StringName, direction: int) -> void:
 		AudioManager.play_sfx("res://assets/audio/sfx/enemy/sfx_enemy_attack.wav", -6.0, 1.25)
 
 
-func _finish_rage_action() -> void:
+func _finish_action() -> void:
 	_action_sprite.stop()
 	if _queued_bite_dir != 0:
-		_play_rage_action(&"bite", _queued_bite_dir)
+		_play_action(&"bite", _queued_bite_dir)
 		_queued_bite_dir = 0
 		return
 	_action_sprite.hide()
@@ -190,11 +215,11 @@ func _finish_rage_action() -> void:
 func _handle_rage() -> void:
 	if not Input.is_action_just_pressed("rage") or is_enraged():
 		return
-	if not GameState.spend_sukma(GameState.RAGE_SUKMA_COST):
+	if not GameState.spend_spirit(GameState.RAGE_SPIRIT_COST):
 		return
 	_rage_remaining = RAGE_DURATION
 	_switch_form(_rage_frames)
-	_play_rage_action(&"henshin", facing)
+	_play_action(&"henshin", facing)
 	AudioManager.play_sfx(SFX_DIR + "sfx_poci_spirit_phase.wav", -1.0, 0.7)
 	rage_seconds_changed.emit(ceili(RAGE_DURATION))
 
@@ -207,23 +232,42 @@ func _switch_form(frames: SpriteFrames) -> void:
 	create_tween().tween_property(_sprite, "self_modulate", Color.WHITE, 0.18)
 
 
-func _end_rage() -> void:
+func _end_rage(animate := true) -> void:
 	_rage_remaining = 0.0
+	_rage_fire.hide()
 	_queued_bite_dir = 0
-	_finish_rage_action()
+	_finish_action()
 	_switch_form(_normal_frames)
+	if animate:
+		_play_action(&"revert", facing)
 	rage_seconds_changed.emit(0)
 
 
 func _process(delta: float) -> void:
 	_time += delta
 	_sprite.flip_h = facing < 0
-	if _action_sprite.visible and _action_sprite.animation == &"henshin":
+	if _action_sprite.visible and _action_sprite.animation != &"bite":
 		_action_sprite.flip_h = _sprite.flip_h
+	if is_enraged():
+		_update_rage_fire()
 	if _invul_timer > 0.0 and state != State.DEAD and not is_enraged():
 		_sprite.modulate.a = 0.45 + 0.55 * absf(sin(_time * 20.0))
 	else:
 		_sprite.modulate.a = 1.0
+
+
+func _update_rage_fire() -> void:
+	var active := _action_sprite if _action_sprite.visible else _sprite
+	var changing := active.animation == &"henshin"
+	_rage_fire.visible = not changing or active.frame >= 7
+	if not _rage_fire.visible:
+		return
+	_rage_fire.modulate.a = smoothstep(6.0, 12.0, active.frame) if changing else 1.0
+	_rage_fire.scale.x = -1.0 if active.flip_h else 1.0
+	var speed := absf(velocity.x) / (config.move_speed * RAGE_SPEED_MULTIPLIER)
+	var fire_material := _rage_fire.material as ShaderMaterial
+	fire_material.set_shader_parameter("elapsed", _time)
+	fire_material.set_shader_parameter("motion", minf(speed, 1.0))
 
 
 func _physics_process(delta: float) -> void:
@@ -252,6 +296,8 @@ func _physics_process(delta: float) -> void:
 		_handle_ability(delta)
 		_handle_spit()
 
+	if _action_sprite.visible and _action_sprite.animation == &"heal" and _heal_timer == 0.0:
+		_finish_action()
 	_pre_move_vy = velocity.y
 	move_and_slide()
 	_update_state(delta)
@@ -291,14 +337,20 @@ func _handle_horizontal(dir: float, delta: float) -> void:
 	var accel := config.acceleration if on_floor else config.acceleration * config.air_control
 	if absf(dir) > 0.1:
 		facing = 1 if dir > 0.0 else -1
-		velocity.x = move_toward(velocity.x, dir * config.move_speed, accel * delta)
+		var speed := config.move_speed
+		if on_floor and is_enraged():
+			speed *= RAGE_SPEED_MULTIPLIER
+		velocity.x = move_toward(velocity.x, dir * speed, accel * delta)
 	else:
 		velocity.x = move_toward(velocity.x, 0.0, config.friction * delta)
 
 
 func _handle_jump() -> void:
-	# Tahan S/Bawah + Lompat di platform one-way untuk turun ke bawah (ala Hollow Knight).
-	if _buffer_timer > 0.0 and is_on_floor() and Input.is_action_pressed("move_down") and _is_standing_on_one_way():
+	# Tahan S/Bawah + Lompat di platform one-way untuk turun ke bawah (ala Hollow Knight);
+	# di mode sentuh, tarik knob navigasi ke bawah langsung turun dari papan.
+	var touch_drop := TouchControls.is_touch_layout_active() and Input.is_action_pressed("move_down")
+	if ((_buffer_timer > 0.0 and Input.is_action_pressed("move_down")) or touch_drop) \
+			and is_on_floor() and _is_standing_on_one_way():
 		_drop_timer = DROP_THROUGH_TIME
 		collision_mask = 1
 		position.y += 2.0
@@ -308,8 +360,9 @@ func _handle_jump() -> void:
 		_set_state(State.FALL, true)
 		return
 
+	var jump_multiplier := RAGE_JUMP_MULTIPLIER if is_enraged() else 1.0
 	if _buffer_timer > 0.0 and _coyote_timer > 0.0:
-		velocity.y = config.jump_velocity
+		velocity.y = config.jump_velocity * jump_multiplier
 		_buffer_timer = 0.0
 		_coyote_timer = 0.0
 		_set_state(State.JUMP, true)
@@ -317,7 +370,7 @@ func _handle_jump() -> void:
 		_dust(&"jump_dust", 0.8)
 	elif Input.is_action_just_pressed("jump") and _air_jumps_left > 0 and not is_on_floor():
 		_air_jumps_left -= 1
-		velocity.y = config.double_jump_velocity
+		velocity.y = config.double_jump_velocity * jump_multiplier
 		_buffer_timer = 0.0
 		_set_state(State.JUMP, true)
 		_sprite.play(&"double_jump")
@@ -376,6 +429,8 @@ func _handle_ability(delta: float) -> void:
 			_heal_timer = 0.0
 			heal_progress_changed.emit(0.0)
 		return
+	if _heal_timer == 0.0 and not _action_sprite.visible:
+		_play_action(&"heal", facing)
 	_heal_timer += delta
 	heal_progress_changed.emit(clampf(_heal_timer / config.heal_hold_time, 0.0, 1.0))
 	if _heal_timer >= config.heal_hold_time:
@@ -392,7 +447,7 @@ func _handle_ability(delta: float) -> void:
 func _handle_spit() -> void:
 	if not Input.is_action_just_pressed("spit") or _spit_cooldown > 0.0:
 		return
-	if not GameState.spend_sukma(GameState.SPIT_SUKMA_COST):
+	if not GameState.spend_spirit(GameState.SPIT_SPIRIT_COST):
 		return
 	var parent := get_parent() as Node2D
 	if parent == null:
@@ -402,11 +457,9 @@ func _handle_spit() -> void:
 	spit.direction = facing
 	spit.global_position = global_position + Vector2(float(facing) * 20.0, -12.0)
 	parent.add_child(spit)
-	# Sedikit hentakan mundur & squash-pop ekspresif saat menyemburkan Ludah Pocong.
 	velocity.x -= float(facing) * 42.0
-	_sprite.scale = Vector2(SPRITE_SCALE * 1.18, SPRITE_SCALE * 0.86)
-	var tw := create_tween()
-	tw.tween_property(_sprite, "scale", Vector2.ONE * SPRITE_SCALE, 0.14)
+	if not _action_sprite.visible:
+		_play_action(&"spit", facing)
 	AudioManager.play_sfx(SFX_DIR + "sfx_poci_spirit_phase.wav", -3.0, randf_range(1.15, 1.35))
 	_spawn_vfx(&"poci_spit_cast", Vector2(float(facing) * 22.0, -12.0), 0.42, facing < 0, 24.0)
 
@@ -476,7 +529,7 @@ func _update_state(delta: float) -> void:
 				_set_state(State.HOP)
 				_step_timer -= delta
 				if _step_timer <= 0.0:
-					_step_timer = 0.32
+					_step_timer = 0.32 / RAGE_SPEED_MULTIPLIER if is_enraged() else 0.32
 					AudioManager.play_sfx(SFX_DIR + "sfx_poci_hop_0%d.wav" % randi_range(1, 3), -12.0)
 					_dust(&"hop_dust", 0.55)
 			else:
@@ -509,6 +562,16 @@ func take_damage(from_x: float, amount: int = 1) -> void:
 		_die()
 
 
+## Dorongan juga memengaruhi Poci Marah dan tidak mengurangi hati.
+func take_push(impulse: Vector2) -> void:
+	if _invul_timer > 0.0 or state in [State.DASH, State.DEAD, State.RESPAWN]:
+		return
+	velocity = impulse
+	_state_timer = PUSH_RECOVERY_TIME
+	_invul_timer = PUSH_RECOVERY_TIME
+	_set_state(State.HURT)
+
+
 ## Dipanggil musuh saat Poci menginjaknya dari atas.
 func bounce() -> void:
 	velocity.y = config.stomp_bounce
@@ -525,10 +588,7 @@ func pogo_bounce() -> float:
 	velocity.y = strength
 	_air_jumps_left = config.max_air_jumps
 	_set_state(State.JUMP, true)
-	# Tubuh memipih sesaat lalu meregang mengikuti arah pantulan.
-	_sprite.scale = Vector2(SPRITE_SCALE * 1.25, SPRITE_SCALE * 0.7)
-	var tween := create_tween()
-	tween.tween_property(_sprite, "scale", Vector2.ONE * SPRITE_SCALE, 0.18)
+	_sprite.play(&"pogo_chain" if _pogo_chain > 1 else &"pogo")
 	AudioManager.play_sfx(SFX_DIR + "sfx_poci_charged_jump.wav", -6.0)
 	_dust(&"jump_dust", 0.8)
 	return strength
@@ -540,27 +600,46 @@ func is_dashing() -> bool:
 
 func _die() -> void:
 	if is_enraged():
-		_end_rage()
+		_end_rage(false)
 	velocity = Vector2.ZERO
 	_state_timer = config.dead_time
 	_set_state(State.DEAD)
+	_death_material.set_shader_parameter("dissolve", 0.0)
+	_sprite.material = _death_material
 	AudioManager.play_sfx(SFX_DIR + "sfx_poci_death.wav", -2.0)
 	died.emit()
 
 
 func _process_dead(delta: float) -> void:
+	var previous_elapsed := config.dead_time - _state_timer
 	_state_timer -= delta
 	if _state_timer <= 0.0:
 		_respawn()
+		return
+	var elapsed := config.dead_time - _state_timer
+	var dissolve_start := config.dead_time * DEATH_SOUL_START
+	if previous_elapsed < dissolve_start and elapsed >= dissolve_start:
+		_release_death_soul()
+	var dissolve := smoothstep(dissolve_start, config.dead_time * DEATH_DISSOLVE_END, elapsed)
+	_death_material.set_shader_parameter("dissolve", dissolve)
 
 
 func _respawn() -> void:
+	_death_soul.hide()
+	_death_soul.stop()
 	GameState.restore_health()
 	global_position = GameState.get_respawn_position(spawn_position)
+	var camera := get_viewport().get_camera_2d()
+	if camera != null:
+		camera.reset_smoothing()
 	velocity = Vector2.ZERO
 	_invul_timer = config.respawn_invulnerability
 	_state_timer = config.respawn_time
+	_sprite.material = null
 	_set_state(State.RESPAWN)
+	var glow := _spawn_vfx(&"respawn_particles", Vector2(0.0, -12.0), 0.95, false, 12.0)
+	if glow != null:
+		glow.z_index = 0
 	AudioManager.play_sfx(SFX_DIR + "sfx_poci_respawn.wav", -4.0)
 	respawned.emit()
 
@@ -575,9 +654,9 @@ func _fell_in_pit() -> void:
 	if state == State.DEAD or state == State.RESPAWN:
 		return
 	var alive := GameState.damage(1)
-	global_position = GameState.get_respawn_position(spawn_position)
-	velocity = Vector2.ZERO
 	if alive:
+		global_position = GameState.get_respawn_position(spawn_position)
+		velocity = Vector2.ZERO
 		_invul_timer = config.invulnerability_time
 		_set_state(State.IDLE)
 		AudioManager.play_sfx(SFX_DIR + "sfx_poci_hurt.wav", -2.0)
@@ -587,13 +666,28 @@ func _fell_in_pit() -> void:
 
 # ------------------------------------------------------------------- vfx ----
 
+func _release_death_soul() -> void:
+	# Saat tubuh berada di bawah layar, munculkan Sukma di atas tombol bawah.
+	var canvas := get_canvas_transform()
+	var viewport := get_viewport_rect()
+	var view := viewport.grow(-56.0)
+	var center := canvas * _sprite.global_position
+	if center.y >= viewport.end.y:
+		center.y = viewport.end.y - DEATH_PIT_SCREEN_INSET
+	center = center.clamp(view.position, view.end)
+	_death_soul.global_position = canvas.affine_inverse() * center
+	_death_soul.flip_h = facing < 0
+	_death_soul.show()
+	_death_soul.play(&"release")
+
+
 ## Spawn efek satu kali di world (bukan ikut bergerak bersama Poci).
 func _spawn_vfx(anim_name: StringName, world_offset: Vector2, anim_scale: float, \
-		flip: bool = false, fps: float = 24.0) -> void:
+		flip: bool = false, fps: float = 24.0) -> VfxOnce:
 	var parent := get_parent() as Node2D
 	if parent == null:
-		return
-	VfxOnce.spawn(parent, VFX_DIR + String(anim_name), global_position + world_offset, anim_scale, fps, flip)
+		return null
+	return VfxOnce.spawn(parent, VFX_DIR + String(anim_name), global_position + world_offset, anim_scale, fps, flip)
 
 
 ## Efek debu yang menempel di kaki.
@@ -607,6 +701,9 @@ func _set_state(new_state: State, force: bool = false) -> void:
 	if new_state == state and not force:
 		return
 	state = new_state
+	if _action_sprite.visible and (state in [State.HURT, State.DEAD, State.RESPAWN] or
+			(state == State.DASH and _action_sprite.animation in [&"heal", &"spit"])):
+		_finish_action()
 	match state:
 		State.IDLE: _sprite.play(&"idle")
 		State.HOP: _sprite.play(&"hop")

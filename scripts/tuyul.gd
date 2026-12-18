@@ -4,18 +4,20 @@ extends Area2D
 ## - PATROL  : jalan santai, alert lalu mengejar singkat (1 HP).
 ## - THIEF   : lari lincah, mencuri Spirit Energy saat menyentuh Poci & mengembalikannya saat kalah (1 HP).
 ## - STRIKER : punya telegraph attack_anticipation -> serangan menerjang, lebih tangguh (2 HP).
-## - RAJA    : Raja Tuyul melempar kepeng, menghantam tanah, dan memanggil Tuyul.
+## - RAJA    : Raja Tuyul melempar kepeng, mendorong Poci, menghantam tanah, dan memanggil Tuyul.
 
 signal raja_defeated
 
 enum Variant { PATROL, THIEF, STRIKER, RAJA }
-enum AiState { PATROL, CHASE, WINDUP, ATTACK, THROW, SUMMON, PHASE2, STUNNED, DEAD }
+enum AiState { PATROL, CHASE, WINDUP, ATTACK, THROW, SUMMON, PHASE2, STUNNED, DEAD, PUSH }
 enum RajaMove { KEPENG, JUMP_SLAM, SUMMON }
 
 const Kepeng := preload("res://scripts/raja_kepeng.gd")
-const RAJA_HP := 12
-const RAJA_HP_SEGMENT_WIDTH := 14.0
+const RAJA_HP := 18
+const RAJA_HP_SEGMENT_WIDTH := 10.0
 const RAJA_BAR_Y := -148.0
+const RAJA_PUSH_RANGE := 124.0
+const RAJA_PUSH_VELOCITY := Vector2(460.0, -180.0)
 const ANIM_DIR := "res://assets/characters/enemies/tuyul/enemy_tuyul_"
 const RAJA_DIR := "res://assets/characters/bosses/raja_tuyul/boss_raja_tuyul_"
 const SFX_DIR := "res://assets/audio/sfx/enemy/"
@@ -248,7 +250,7 @@ func _physics_process(delta: float) -> void:
 	_invul = maxf(_invul - delta, 0.0)
 	if _aura != null:
 		_aura.rotation += delta * (1.8 if _raja_phase2 else 0.9)
-		var aura_sc := 0.46 if _ai in [AiState.SUMMON, AiState.PHASE2] else (0.40 if _ai in [AiState.WINDUP, AiState.THROW] else 0.34)
+		var aura_sc := 0.46 if _ai in [AiState.SUMMON, AiState.PHASE2] else (0.40 if _ai in [AiState.WINDUP, AiState.THROW, AiState.PUSH] else 0.34)
 		_aura.scale = _aura.scale.lerp(Vector2.ONE * aura_sc, minf(1.0, delta * 8.0))
 		_aura.modulate = Color(1.0, 0.45, 0.25, 0.62) if _raja_phase2 else Color(1.0, 0.9, 0.55, 0.45)
 
@@ -362,6 +364,11 @@ func _step_ai(delta: float) -> void:
 					_cooldown = 1.15 if _raja_phase2 else 1.55
 					_ai = AiState.PATROL
 
+		AiState.PUSH:
+			if not _sprite.is_playing():
+				_cooldown = 1.45 if _raja_phase2 else 1.85
+				_ai = AiState.PATROL
+
 		AiState.ATTACK:
 			_timer -= delta
 			if variant == Variant.STRIKER:
@@ -424,8 +431,12 @@ func _choose_and_start_raja_move(dist: float, player: Player) -> void:
 		move = RajaMove.KEPENG
 
 	if move == RajaMove.KEPENG:
-		_throws_left = 2 if _raja_phase2 else 1
-		_begin_kepeng_throw(player)
+		var feet_offset := player.global_position.y + Player.HALF_HEIGHT - global_position.y
+		if dist <= RAJA_PUSH_RANGE and absf(feet_offset) <= 48.0:
+			_begin_raja_push(player)
+		else:
+			_throws_left = 2 if _raja_phase2 else 1
+			_begin_kepeng_throw(player)
 	elif move == RajaMove.SUMMON:
 		_ai = AiState.SUMMON
 		_timer = 0.85
@@ -450,9 +461,25 @@ func _begin_kepeng_throw(player: Player) -> void:
 	AudioManager.play_sfx(SFX_DIR + "sfx_boss_attack_warning.wav", -6.0)
 
 
+func _begin_raja_push(player: Player) -> void:
+	_ai = AiState.PUSH
+	_dir = 1 if player.global_position.x >= global_position.x else -1
+	_sprite.stop()
+	_sprite.play(&"throw", 1.15 if _raja_phase2 else 1.0)
+	AudioManager.play_sfx(SFX_DIR + "sfx_boss_attack_warning.wav", -4.0, 0.85)
+	VfxOnce.spawn(get_parent() as Node2D, "res://assets/effects/vfx_attack_warning_ring",
+			global_position + Vector2(_dir * 32.0, -46.0), 0.8, 12.0)
+
+
 func _on_raja_frame_changed() -> void:
-	# Pada frame kelima tangan terbuka dan kepeng lepas.
-	if _ai != AiState.THROW or _sprite.animation != &"throw" or _sprite.frame != 4:
+	# Serangan dilepas saat telapak tangan terbuka pada frame kelima.
+	if _sprite.animation != &"throw" or _sprite.frame != 4:
+		return
+	if _ai == AiState.PUSH:
+		_spawn_boss_wave(_dir, 375.0, 0.25, 0.85, RAJA_PUSH_VELOCITY)
+		AudioManager.play_sfx(SFX_DIR + "sfx_enemy_attack.wav", -2.0, 0.8)
+		return
+	if _ai != AiState.THROW:
 		return
 	var coin := Kepeng.new()
 	coin.position = position + Vector2(_dir * 56.0, -57.0)
@@ -462,7 +489,7 @@ func _on_raja_frame_changed() -> void:
 	AudioManager.play_sfx(SFX_DIR + "sfx_enemy_attack.wav", -4.0, 1.25)
 
 
-func _spawn_boss_wave(dir: int, spd: float, life: float, sc: float) -> void:
+func _spawn_boss_wave(dir: int, spd: float, life: float, sc: float, push := Vector2.ZERO) -> void:
 	var parent := get_parent() as Node2D
 	if parent == null:
 		return
@@ -471,8 +498,13 @@ func _spawn_boss_wave(dir: int, spd: float, life: float, sc: float) -> void:
 	wave.speed = spd
 	wave.lifetime = life
 	wave.wave_scale = sc
-	wave.tint = Color(1.0, 0.55, 0.35, 0.95) if _raja_phase2 else Color(1.0, 0.86, 0.35, 0.95)
-	wave.global_position = global_position + Vector2(float(dir) * 34.0, 0.0)
+	wave.push_velocity = push
+	if push != Vector2.ZERO:
+		wave.tint = Color(0.65, 1.0, 0.86, 0.95)
+		raja_defeated.connect(wave.queue_free, CONNECT_ONE_SHOT)
+	else:
+		wave.tint = Color(1.0, 0.55, 0.35, 0.95) if _raja_phase2 else Color(1.0, 0.86, 0.35, 0.95)
+	wave.position = position + Vector2(float(dir) * 34.0, 0.0)
 	parent.add_child(wave)
 
 
@@ -494,6 +526,9 @@ func _update_raja_motion(delta: float) -> void:
 			target_scale = Vector2(_base_sprite_scale * 1.12, _base_sprite_scale * 0.88)
 		AiState.THROW:
 			target_rot = -_dir * 0.04 if _sprite.frame < 3 else 0.0
+		AiState.PUSH:
+			target_rot = _dir * (-0.10 if _sprite.frame < 4 else 0.13)
+			target_offset.x = _dir * (-5.0 if _sprite.frame < 4 else 10.0)
 		AiState.ATTACK:
 			if _leap_phase < 1.0:
 				var arc := sin(_leap_phase * PI)
@@ -534,7 +569,9 @@ func _spawn_minion() -> void:
 
 
 func _prune_summons() -> void:
-	_summons = _summons.filter(func(n: Tuyul) -> bool: return is_instance_valid(n))
+	for index in range(_summons.size() - 1, -1, -1):
+		if not is_instance_valid(_summons[index]):
+			_summons.remove_at(index)
 
 
 func _update_tuyul_motion(delta: float) -> void:

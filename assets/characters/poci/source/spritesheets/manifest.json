@@ -1,0 +1,1180 @@
+{
+  "sources": {
+    "normal": "../Poci.blend",
+    "marah": "../Poci_Marah.blend",
+    "transisi": [
+      "../Poci.blend",
+      "../Poci_Marah.blend"
+    ],
+    "sukma": "../Poci_Sukma.blend"
+  },
+  "license": "User-provided project models, original terms apply.",
+  "production": "Blender 5.0.1 EEVEE, orthographic 3D rig poses, RGBA PNG",
+  "direction": "right, mirror horizontally for left",
+  "frame_order": "row-major, left to right, top to bottom",
+  "padding": 0,
+  "resolutions": [
+    {
+      "folder": "512",
+      "cell": [
+        512,
+        512
+      ],
+      "pivot": [
+        256,
+        476
+      ]
+    },
+    {
+      "folder": "256",
+      "cell": [
+        256,
+        256
+      ],
+      "pivot": [
+        128,
+        238
+      ]
+    }
+  ],
+  "animations": [
+    {
+      "action": "idle",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 8,
+      "loop": true,
+      "file": "normal/poci_normal_idle.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_idle.png"
+      }
+    },
+    {
+      "action": "idle",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 8,
+      "loop": true,
+      "file": "marah/poci_marah_idle.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_idle.png"
+      }
+    },
+    {
+      "action": "blink",
+      "variant": "normal",
+      "frames": 4,
+      "columns": 4,
+      "rows": 1,
+      "fps": 12,
+      "loop": false,
+      "file": "normal/poci_normal_blink.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "blink",
+      "variant": "marah",
+      "frames": 4,
+      "columns": 4,
+      "rows": 1,
+      "fps": 12,
+      "loop": false,
+      "file": "marah/poci_marah_blink.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "hop",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": true,
+      "file": "normal/poci_normal_hop.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_hop.png"
+      }
+    },
+    {
+      "action": "hop",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": true,
+      "file": "marah/poci_marah_hop.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_hop.png"
+      }
+    },
+    {
+      "action": "jump_anticipation",
+      "variant": "normal",
+      "frames": 3,
+      "columns": 3,
+      "rows": 1,
+      "fps": 18,
+      "loop": false,
+      "file": "normal/poci_normal_jump_anticipation.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "jump_anticipation",
+      "variant": "marah",
+      "frames": 3,
+      "columns": 3,
+      "rows": 1,
+      "fps": 18,
+      "loop": false,
+      "file": "marah/poci_marah_jump_anticipation.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "jump_rise",
+      "variant": "normal",
+      "frames": 4,
+      "columns": 4,
+      "rows": 1,
+      "fps": 12,
+      "loop": false,
+      "file": "normal/poci_normal_jump_rise.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_jump_rise.png"
+      }
+    },
+    {
+      "action": "jump_rise",
+      "variant": "marah",
+      "frames": 4,
+      "columns": 4,
+      "rows": 1,
+      "fps": 12,
+      "loop": false,
+      "file": "marah/poci_marah_jump_rise.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_jump_rise.png"
+      }
+    },
+    {
+      "action": "jump_apex",
+      "variant": "normal",
+      "frames": 2,
+      "columns": 2,
+      "rows": 1,
+      "fps": 8,
+      "loop": false,
+      "file": "normal/poci_normal_jump_apex.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "jump_apex",
+      "variant": "marah",
+      "frames": 2,
+      "columns": 2,
+      "rows": 1,
+      "fps": 8,
+      "loop": false,
+      "file": "marah/poci_marah_jump_apex.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "fall",
+      "variant": "normal",
+      "frames": 4,
+      "columns": 4,
+      "rows": 1,
+      "fps": 10,
+      "loop": true,
+      "file": "normal/poci_normal_fall.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_fall.png"
+      }
+    },
+    {
+      "action": "fall",
+      "variant": "marah",
+      "frames": 4,
+      "columns": 4,
+      "rows": 1,
+      "fps": 10,
+      "loop": true,
+      "file": "marah/poci_marah_fall.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_fall.png"
+      }
+    },
+    {
+      "action": "land",
+      "variant": "normal",
+      "frames": 4,
+      "columns": 4,
+      "rows": 1,
+      "fps": 18,
+      "loop": false,
+      "file": "normal/poci_normal_land.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_land.png"
+      }
+    },
+    {
+      "action": "land",
+      "variant": "marah",
+      "frames": 4,
+      "columns": 4,
+      "rows": 1,
+      "fps": 18,
+      "loop": false,
+      "file": "marah/poci_marah_land.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_land.png"
+      }
+    },
+    {
+      "action": "double_jump",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 16,
+      "loop": false,
+      "file": "normal/poci_normal_double_jump.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_double_jump.png"
+      }
+    },
+    {
+      "action": "double_jump",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 16,
+      "loop": false,
+      "file": "marah/poci_marah_double_jump.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_double_jump.png"
+      }
+    },
+    {
+      "action": "charged_jump",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 12,
+      "loop": true,
+      "file": "normal/poci_normal_charged_jump.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "charged_jump",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 12,
+      "loop": true,
+      "file": "marah/poci_marah_charged_jump.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "ghost_dash",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 18,
+      "loop": true,
+      "file": "normal/poci_normal_ghost_dash.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_ghost_dash.png"
+      }
+    },
+    {
+      "action": "ghost_dash",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 18,
+      "loop": true,
+      "file": "marah/poci_marah_ghost_dash.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_ghost_dash.png"
+      }
+    },
+    {
+      "action": "ground_slam",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 16,
+      "loop": false,
+      "file": "normal/poci_normal_ground_slam.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "ground_slam",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 16,
+      "loop": false,
+      "file": "marah/poci_marah_ground_slam.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "spirit_phase",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 12,
+      "loop": true,
+      "file": "normal/poci_normal_spirit_phase.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "spirit_phase",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 12,
+      "loop": true,
+      "file": "marah/poci_marah_spirit_phase.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "hurt",
+      "variant": "normal",
+      "frames": 4,
+      "columns": 4,
+      "rows": 1,
+      "fps": 12,
+      "loop": false,
+      "file": "normal/poci_normal_hurt.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_hurt.png"
+      }
+    },
+    {
+      "action": "hurt",
+      "variant": "marah",
+      "frames": 4,
+      "columns": 4,
+      "rows": 1,
+      "fps": 12,
+      "loop": false,
+      "file": "marah/poci_marah_hurt.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_hurt.png"
+      }
+    },
+    {
+      "action": "knockback",
+      "variant": "normal",
+      "frames": 4,
+      "columns": 4,
+      "rows": 1,
+      "fps": 12,
+      "loop": false,
+      "file": "normal/poci_normal_knockback.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "knockback",
+      "variant": "marah",
+      "frames": 4,
+      "columns": 4,
+      "rows": 1,
+      "fps": 12,
+      "loop": false,
+      "file": "marah/poci_marah_knockback.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "death",
+      "variant": "normal",
+      "frames": 10,
+      "columns": 5,
+      "rows": 2,
+      "fps": 10,
+      "loop": false,
+      "file": "normal/poci_normal_death.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_death.png"
+      }
+    },
+    {
+      "action": "death",
+      "variant": "marah",
+      "frames": 10,
+      "columns": 5,
+      "rows": 2,
+      "fps": 10,
+      "loop": false,
+      "file": "marah/poci_marah_death.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_death.png"
+      }
+    },
+    {
+      "action": "respawn",
+      "variant": "normal",
+      "frames": 10,
+      "columns": 5,
+      "rows": 2,
+      "fps": 12,
+      "loop": false,
+      "file": "normal/poci_normal_respawn.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_respawn.png"
+      }
+    },
+    {
+      "action": "respawn",
+      "variant": "marah",
+      "frames": 10,
+      "columns": 5,
+      "rows": 2,
+      "fps": 12,
+      "loop": false,
+      "file": "marah/poci_marah_respawn.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_respawn.png"
+      }
+    },
+    {
+      "action": "victory",
+      "variant": "normal",
+      "frames": 12,
+      "columns": 4,
+      "rows": 3,
+      "fps": 12,
+      "loop": false,
+      "file": "normal/poci_normal_victory.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "victory",
+      "variant": "marah",
+      "frames": 12,
+      "columns": 4,
+      "rows": 3,
+      "fps": 12,
+      "loop": false,
+      "file": "marah/poci_marah_victory.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "interact",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 10,
+      "loop": false,
+      "file": "normal/poci_normal_interact.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "interact",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 10,
+      "loop": false,
+      "file": "marah/poci_marah_interact.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "sleeping",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 6,
+      "loop": true,
+      "file": "normal/poci_normal_sleeping.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "sleeping",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 6,
+      "loop": true,
+      "file": "marah/poci_marah_sleeping.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "scared",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 12,
+      "loop": true,
+      "file": "normal/poci_normal_scared.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "scared",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 12,
+      "loop": true,
+      "file": "marah/poci_marah_scared.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "celebrate",
+      "variant": "normal",
+      "frames": 12,
+      "columns": 4,
+      "rows": 3,
+      "fps": 14,
+      "loop": false,
+      "file": "normal/poci_normal_celebrate.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "celebrate",
+      "variant": "marah",
+      "frames": 12,
+      "columns": 4,
+      "rows": 3,
+      "fps": 14,
+      "loop": false,
+      "file": "marah/poci_marah_celebrate.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "portal_enter",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": false,
+      "file": "normal/poci_normal_portal_enter.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "portal_enter",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": false,
+      "file": "marah/poci_marah_portal_enter.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "pogo",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 18,
+      "loop": false,
+      "file": "normal/poci_normal_pogo.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_pogo.png"
+      }
+    },
+    {
+      "action": "pogo",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 18,
+      "loop": false,
+      "file": "marah/poci_marah_pogo.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_pogo.png"
+      }
+    },
+    {
+      "action": "pogo_chain",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 18,
+      "loop": false,
+      "file": "normal/poci_normal_pogo_chain.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_pogo_chain.png"
+      }
+    },
+    {
+      "action": "pogo_chain",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 18,
+      "loop": false,
+      "file": "marah/poci_marah_pogo_chain.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_pogo_chain.png"
+      }
+    },
+    {
+      "action": "wall_jump",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 15,
+      "loop": false,
+      "file": "normal/poci_normal_wall_jump.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "wall_jump",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 15,
+      "loop": false,
+      "file": "marah/poci_marah_wall_jump.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "glide",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 10,
+      "loop": true,
+      "file": "normal/poci_normal_glide.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "glide",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 10,
+      "loop": true,
+      "file": "marah/poci_marah_glide.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "soul_flight",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": true,
+      "file": "normal/poci_normal_soul_flight.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "soul_flight",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": true,
+      "file": "marah/poci_marah_soul_flight.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "tether_pull",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": false,
+      "file": "normal/poci_normal_tether_pull.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "tether_pull",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": false,
+      "file": "marah/poci_marah_tether_pull.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "spit",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 18,
+      "loop": false,
+      "file": "normal/poci_normal_spit.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_spit.png"
+      }
+    },
+    {
+      "action": "spit",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 18,
+      "loop": false,
+      "file": "marah/poci_marah_spit.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_spit.png"
+      }
+    },
+    {
+      "action": "heal",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": false,
+      "file": "normal/poci_normal_heal.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_normal_heal.png"
+      }
+    },
+    {
+      "action": "heal",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": false,
+      "file": "marah/poci_marah_heal.png",
+      "technical_checks_passed": true,
+      "sources": {
+        "256": "../../blender/poci_marah_heal.png"
+      }
+    },
+    {
+      "action": "guard",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 16,
+      "loop": false,
+      "file": "normal/poci_normal_guard.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "guard",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 16,
+      "loop": false,
+      "file": "marah/poci_marah_guard.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "spirit_scream",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": false,
+      "file": "normal/poci_normal_spirit_scream.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "spirit_scream",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": false,
+      "file": "marah/poci_marah_spirit_scream.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "soul_cast",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 15,
+      "loop": false,
+      "file": "normal/poci_normal_soul_cast.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "soul_cast",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 15,
+      "loop": false,
+      "file": "marah/poci_marah_soul_cast.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "turn",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 16,
+      "loop": false,
+      "file": "normal/poci_normal_turn.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "turn",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 16,
+      "loop": false,
+      "file": "marah/poci_marah_turn.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "brake",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 16,
+      "loop": false,
+      "file": "normal/poci_normal_brake.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "brake",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 16,
+      "loop": false,
+      "file": "marah/poci_marah_brake.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "look_up",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 8,
+      "loop": true,
+      "file": "normal/poci_normal_look_up.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "look_up",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 8,
+      "loop": true,
+      "file": "marah/poci_marah_look_up.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "look_down",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 8,
+      "loop": true,
+      "file": "normal/poci_normal_look_down.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "look_down",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 8,
+      "loop": true,
+      "file": "marah/poci_marah_look_down.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "dizzy",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 10,
+      "loop": true,
+      "file": "normal/poci_normal_dizzy.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "dizzy",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 10,
+      "loop": true,
+      "file": "marah/poci_marah_dizzy.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "tired",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 7,
+      "loop": true,
+      "file": "normal/poci_normal_tired.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "tired",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 7,
+      "loop": true,
+      "file": "marah/poci_marah_tired.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "wake_up",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 12,
+      "loop": false,
+      "file": "normal/poci_normal_wake_up.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "wake_up",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 12,
+      "loop": false,
+      "file": "marah/poci_marah_wake_up.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "nod_yes",
+      "variant": "normal",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 12,
+      "loop": false,
+      "file": "normal/poci_normal_nod_yes.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "nod_yes",
+      "variant": "marah",
+      "frames": 6,
+      "columns": 3,
+      "rows": 2,
+      "fps": 12,
+      "loop": false,
+      "file": "marah/poci_marah_nod_yes.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "shake_no",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": false,
+      "file": "normal/poci_normal_shake_no.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "shake_no",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 14,
+      "loop": false,
+      "file": "marah/poci_marah_shake_no.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "idle_front",
+      "variant": "normal",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 8,
+      "loop": true,
+      "file": "normal/poci_normal_idle_front.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "idle_front",
+      "variant": "marah",
+      "frames": 8,
+      "columns": 4,
+      "rows": 2,
+      "fps": 8,
+      "loop": true,
+      "file": "marah/poci_marah_idle_front.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "turnaround",
+      "variant": "normal",
+      "frames": 16,
+      "columns": 4,
+      "rows": 4,
+      "fps": 10,
+      "loop": true,
+      "file": "normal/poci_normal_turnaround.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "turnaround",
+      "variant": "marah",
+      "frames": 16,
+      "columns": 4,
+      "rows": 4,
+      "fps": 10,
+      "loop": true,
+      "file": "marah/poci_marah_turnaround.png",
+      "technical_checks_passed": true
+    },
+    {
+      "action": "bite",
+      "variant": "marah",
+      "frames": 4,
+      "columns": 4,
+      "rows": 1,
+      "fps": 18,
+      "loop": false,
+      "file": "marah/poci_marah_bite.png",
+      "technical_checks_passed": true,
+      "generator": "../../../../../tools/build_poci_bite.py",
+      "sources": {
+        "256": "../../blender/poci_marah_bite.png"
+      }
+    },
+    {
+      "action": "henshin",
+      "variant": "transisi",
+      "frames": 16,
+      "columns": 4,
+      "rows": 4,
+      "fps": 16,
+      "loop": false,
+      "file": "transisi/poci_transisi_henshin.png",
+      "technical_checks_passed": true,
+      "generator": "../../../../../tools/build_poci_transitions.py",
+      "effects": "Layered flame meshes, reflected light and embers",
+      "sources": {
+        "256": "../../blender/poci_transisi_henshin.png"
+      }
+    },
+    {
+      "action": "revert",
+      "variant": "transisi",
+      "frames": 16,
+      "columns": 4,
+      "rows": 4,
+      "fps": 24,
+      "loop": false,
+      "file": "transisi/poci_transisi_revert.png",
+      "technical_checks_passed": true,
+      "generator": "../../../../../tools/build_poci_transitions.py",
+      "effects": "Spiraling shroud mesh with woven edges and floating fibers",
+      "sources": {
+        "256": "../../blender/poci_transisi_revert.png"
+      }
+    },
+    {
+      "action": "sukma_death",
+      "variant": "sukma",
+      "frames": 20,
+      "columns": 5,
+      "rows": 4,
+      "fps": 24,
+      "loop": false,
+      "sources": {
+        "256": "../../blender/poci_sukma_death.png"
+      },
+      "pivot": [
+        128,
+        128
+      ],
+      "technical_checks_passed": true
+    }
+  ]
+}

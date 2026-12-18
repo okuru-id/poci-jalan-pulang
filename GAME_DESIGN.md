@@ -1383,4 +1383,3 @@ DO:
 - Asset dapat digunakan langsung dalam Godot.
 - Hasil akhir terasa seperti polished indie game,
   bukan sekadar technical game prototype.
-
